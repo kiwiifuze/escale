@@ -1,0 +1,13 @@
+# Fins de ligne normalisées (LF) dans le dépôt.
+* text=auto eol=lf
+
+# Scripts Windows : CRLF obligatoire pour cmd.exe.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Fichiers binaires.
+*.png binary
+*.jpg binary
+*.jar binary
+*.af binary
+*.woff2 binary

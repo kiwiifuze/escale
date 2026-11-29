@@ -1,0 +1,54 @@
+/*
+ * Design tokens Escale — source : docs/escale_art_direction_v0.1.md
+ * Toutes les couleurs, rayons et ombres de l'interface passent par ces variables.
+ * Light-only au MVP. Un futur dark mode redéfinira ces mêmes variables.
+ */
+@theme {
+  /* Palette principale */
+  --color-brand: #a5576d; /* rose : identité, éléments actifs et importants */
+  --color-progress: #d2f893; /* vert : progression, action positive */
+  --color-info: #9ee1d8; /* mint : information secondaire, futur */
+  --color-background: #d9ded8; /* gris : structure, environnement */
+
+  /* Neutres UI */
+  --color-ink: #202320;
+  --color-ink-muted: #626862;
+  --color-ink-disabled: #b9beb9;
+  --color-surface: #f4f5f2;
+  --color-surface-raised: #ffffff;
+  --color-border: #c9cec9;
+
+  /* Typographie */
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
+
+  --text-display: 32px;
+  --text-display--font-weight: 700;
+  --text-h1: 28px;
+  --text-h1--font-weight: 700;
+  --text-h2: 22px;
+  --text-h2--font-weight: 700;
+  --text-h3: 18px;
+  --text-h3--font-weight: 650;
+  --text-body-lg: 16px;
+  --text-body-lg--font-weight: 500;
+  --text-body: 15px;
+  --text-body--font-weight: 400;
+  --text-small: 14px;
+  --text-small--font-weight: 400;
+  --text-caption: 12px;
+  --text-caption--font-weight: 500;
+  --text-button: 14px;
+  --text-button--font-weight: 650;
+
+  /* Rayons */
+  --radius-sm: 6px;
+  --radius-input: 8px;
+  --radius-button: 8px;
+  --radius-card: 12px;
+  --radius-modal: 16px;
+  --radius-pill: 999px;
+
+  /* Ombres */
+  --shadow-soft: 0 2px 10px rgb(32 35 32 / 0.06);
+  --shadow-raised: 0 8px 24px rgb(32 35 32 / 0.1);
+}

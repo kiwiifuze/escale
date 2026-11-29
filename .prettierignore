@@ -1,0 +1,12 @@
+dist
+node_modules
+# Projet natif Android (généré par Capacitor, contient une copie du build web)
+android
+supabase/.temp
+playwright-report
+test-results
+pnpm-lock.yaml
+maquettes
+*.af
+# Documents de cadrage rédigés hors du code : ne pas reformater
+docs/escale_*.md

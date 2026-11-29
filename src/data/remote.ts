@@ -1,0 +1,165 @@
+/**
+ * Données de l'utilisateur dans Supabase (tables user_shows et watched_episodes).
+ * Le user_id est fixé par la base (auth.uid()) ; les règles RLS limitent chaque utilisateur à ses lignes.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { getSupabase } from './supabase'
+
+export interface RemoteShow {
+  showId: number
+  addedAt: string
+  rating: number | null
+  favorite: boolean
+}
+
+export interface RemoteWatched {
+  episodeId: number
+  showId: number
+  watchedAt: string
+}
+
+export type RemoteErrorKind = 'network' | 'unauthorized' | 'server'
+
+export class RemoteError extends Error {
+  readonly kind: RemoteErrorKind
+
+  constructor(kind: RemoteErrorKind, message: string) {
+    super(message)
+    this.name = 'RemoteError'
+    this.kind = kind
+  }
+}
+
+export interface RemoteLibrary {
+  fetchAll(): Promise<{ shows: RemoteShow[]; watched: RemoteWatched[] }>
+  /** Ajoute une série et ses épisodes déjà vus. */
+  addShow(show: RemoteShow, watched: RemoteWatched[]): Promise<void>
+  removeShow(showId: number): Promise<void>
+  setWatched(entry: RemoteWatched, watched: boolean): Promise<void>
+  updateShow(showId: number, patch: Partial<Pick<RemoteShow, 'rating' | 'favorite'>>): Promise<void>
+  /** Fusionne des données locales dans le compte, sans écraser l'existant. */
+  importAll(shows: RemoteShow[], watched: RemoteWatched[]): Promise<void>
+}
+
+interface PostgrestLikeError {
+  message: string
+  code?: string
+}
+
+function toRemoteError(error: PostgrestLikeError): RemoteError {
+  const offline = typeof navigator !== 'undefined' && !navigator.onLine
+  if (offline || /fetch|network/i.test(error.message)) {
+    return new RemoteError('network', 'Connexion requise pour modifier ta bibliothèque.')
+  }
+  if (error.code === '42501' || error.code === 'PGRST301') {
+    return new RemoteError('unauthorized', 'Ta session a expiré. Reconnecte-toi.')
+  }
+  return new RemoteError('server', 'Le serveur a refusé la modification. Réessaie plus tard.')
+}
+
+/** Exécute une requête Supabase et convertit ses erreurs (y compris réseau). */
+async function run<T>(
+  query: PromiseLike<{ data: T; error: PostgrestLikeError | null }>,
+): Promise<T> {
+  let result: { data: T; error: PostgrestLikeError | null }
+  try {
+    result = await query
+  } catch (error) {
+    throw toRemoteError({ message: error instanceof Error ? error.message : String(error) })
+  }
+  if (result.error) throw toRemoteError(result.error)
+  return result.data
+}
+
+const toShowRow = (show: RemoteShow) => ({
+  show_id: show.showId,
+  added_at: show.addedAt,
+  rating: show.rating,
+  favorite: show.favorite,
+})
+
+const toWatchedRow = (entry: RemoteWatched) => ({
+  episode_id: entry.episodeId,
+  show_id: entry.showId,
+  watched_at: entry.watchedAt,
+})
+
+export function createSupabaseRemote(supabase: () => SupabaseClient): RemoteLibrary {
+  return {
+    async fetchAll() {
+      const [shows, watched] = await Promise.all([
+        run(supabase().from('user_shows').select('show_id, added_at, rating, favorite')),
+        run(supabase().from('watched_episodes').select('episode_id, show_id, watched_at')),
+      ])
+      return {
+        shows: (shows ?? []).map((row) => ({
+          showId: row.show_id,
+          addedAt: row.added_at,
+          rating: row.rating,
+          favorite: row.favorite,
+        })),
+        watched: (watched ?? []).map((row) => ({
+          episodeId: row.episode_id,
+          showId: row.show_id,
+          watchedAt: row.watched_at,
+        })),
+      }
+    },
+
+    async addShow(show, watched) {
+      await run(
+        supabase().from('user_shows').upsert(toShowRow(show), { onConflict: 'user_id,show_id' }),
+      )
+      if (watched.length > 0) {
+        await run(
+          supabase()
+            .from('watched_episodes')
+            .upsert(watched.map(toWatchedRow), { onConflict: 'user_id,episode_id' }),
+        )
+      }
+    },
+
+    async removeShow(showId) {
+      // Les épisodes vus sont supprimés en cascade par la base.
+      await run(supabase().from('user_shows').delete().eq('show_id', showId))
+    },
+
+    async setWatched(entry, watched) {
+      if (watched) {
+        await run(
+          supabase()
+            .from('watched_episodes')
+            .upsert(toWatchedRow(entry), { onConflict: 'user_id,episode_id' }),
+        )
+      } else {
+        await run(supabase().from('watched_episodes').delete().eq('episode_id', entry.episodeId))
+      }
+    },
+
+    async updateShow(showId, patch) {
+      await run(supabase().from('user_shows').update(patch).eq('show_id', showId))
+    },
+
+    async importAll(shows, watched) {
+      if (shows.length > 0) {
+        await run(
+          supabase().from('user_shows').upsert(shows.map(toShowRow), {
+            onConflict: 'user_id,show_id',
+            ignoreDuplicates: true,
+          }),
+        )
+      }
+      if (watched.length > 0) {
+        await run(
+          supabase().from('watched_episodes').upsert(watched.map(toWatchedRow), {
+            onConflict: 'user_id,episode_id',
+            ignoreDuplicates: true,
+          }),
+        )
+      }
+    },
+  }
+}
+
+/** Instance utilisée par l'application. */
+export const remote: RemoteLibrary = createSupabaseRemote(getSupabase)

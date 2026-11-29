@@ -1,0 +1,17 @@
+# En-têtes HTTP du site (Cloudflare Pages). Ignoré par l'app Android.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Fichiers versionnés par Vite (nom contenant une empreinte) : cache long.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Service worker et page d'entrée : toujours revalidés, pour recevoir les mises à jour.
+/sw.js
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
