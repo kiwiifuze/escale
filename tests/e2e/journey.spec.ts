@@ -68,10 +68,10 @@ test('ajouter une série, suivre sa progression et la retrouver plus tard', asyn
   await page.getByRole('button', { name: 'S01E03 vu' }).click()
   await expect(page.getByText('3 / 4 épisodes vus')).toBeVisible()
 
-  // 5 bis. Donner son avis : 4 étoiles et coup de cœur.
+  // 5 bis. Donner son avis : 4,5 étoiles et coup de cœur.
   const review = page.getByRole('region', { name: 'Mon avis' })
-  await review.getByRole('radio', { name: '4 étoiles' }).click()
-  await expect(review.getByRole('radio', { name: '4 étoiles' })).toHaveAttribute(
+  await review.getByRole('radio', { name: '4,5 étoiles' }).click()
+  await expect(review.getByRole('radio', { name: '4,5 étoiles' })).toHaveAttribute(
     'aria-checked',
     'true',
   )
@@ -85,7 +85,7 @@ test('ajouter une série, suivre sa progression et la retrouver plus tard', asyn
   await page.reload()
   const progress = page.getByRole('region', { name: 'Progression' })
   await expect(progress.getByText('3 / 4 épisodes vus')).toBeVisible()
-  await expect(review.getByRole('radio', { name: '4 étoiles' })).toHaveAttribute(
+  await expect(review.getByRole('radio', { name: '4,5 étoiles' })).toHaveAttribute(
     'aria-checked',
     'true',
   )
@@ -110,7 +110,7 @@ test('ajouter une série, suivre sa progression et la retrouver plus tard', asyn
   await page.getByRole('link', { name: 'Séries' }).click()
   await expect(
     page.getByRole('region', { name: 'À regarder' }).getByRole('img', {
-      name: 'Coup de cœur, noté 4 sur 5',
+      name: 'Coup de cœur, noté 4,5 sur 5',
     }),
   ).toBeVisible()
 

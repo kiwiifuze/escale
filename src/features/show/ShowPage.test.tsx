@@ -208,3 +208,91 @@ describe('Mon avis', () => {
     expect(screen.queryByRole('region', { name: 'Mon avis' })).not.toBeInTheDocument()
   })
 })
+
+describe('Marquer en lot', () => {
+  it('marquer un épisode propose de marquer aussi les précédents non vus', async () => {
+    await seedShow(show, episodes)
+    const user = renderShow()
+
+    await user.click(await screen.findByRole('button', { name: 'Saison 2' }))
+    await user.click(screen.getByRole('button', { name: 'S02E01 vu' }))
+
+    const prompt = await screen.findByRole('group', {
+      name: 'Marquer aussi les 2 épisodes précédents comme vus ?',
+    })
+    await user.click(within(prompt).getByRole('button', { name: 'Oui' }))
+
+    expect(await screen.findByText('2 épisodes marqués comme vus.')).toBeInTheDocument()
+    expect([...fakeRemote.watched.keys()].sort()).toEqual([11, 12, 21])
+    expect(await screen.findByText('3 / 3 épisodes vus')).toBeInTheDocument()
+  })
+
+  it('démarquer un épisode propose de démarquer aussi les suivants ; « Non » ne change rien', async () => {
+    await seedShow(show, episodes, { watched: [11, 12, 21] })
+    const user = renderShow()
+
+    await user.click(await screen.findByRole('button', { name: 'Saison 1' }))
+    await user.click(screen.getByRole('button', { name: 'S01E01 vu' }))
+
+    const prompt = await screen.findByRole('group', {
+      name: 'Marquer aussi les 2 épisodes suivants comme non vus ?',
+    })
+    await user.click(within(prompt).getByRole('button', { name: 'Non' }))
+
+    expect(screen.queryByRole('group', { name: /épisodes suivants/ })).not.toBeInTheDocument()
+    expect([...fakeRemote.watched.keys()].sort()).toEqual([12, 21])
+  })
+
+  it('« Oui » démarque aussi les suivants', async () => {
+    await seedShow(show, episodes, { watched: [11, 12, 21] })
+    const user = renderShow()
+
+    await user.click(await screen.findByRole('button', { name: 'Saison 1' }))
+    await user.click(screen.getByRole('button', { name: 'S01E02 vu' }))
+    const prompt = await screen.findByRole('group', {
+      name: 'Marquer aussi l’épisode suivant comme non vu ?',
+    })
+    await user.click(within(prompt).getByRole('button', { name: 'Oui' }))
+
+    expect(await screen.findByText('1 épisode marqué comme non vu.')).toBeInTheDocument()
+    expect([...fakeRemote.watched.keys()]).toEqual([11])
+  })
+
+  it('pas de proposition quand il n’y a rien d’autre à marquer', async () => {
+    await seedShow(show, episodes)
+    const user = renderShow()
+
+    await user.click(await screen.findByRole('button', { name: 'Saison 1' }))
+    await user.click(screen.getByRole('button', { name: 'S01E01 vu' }))
+
+    expect(await screen.findByText('1 / 3 épisodes vus')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: /Marquer aussi/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('Saison par défaut', () => {
+  it('une série terminée et entièrement vue s’ouvre sur sa dernière saison', async () => {
+    const ended = makeShow({ id: 1, name: 'The Bear', status: 'ended' })
+    const aired = episodes.slice(0, 3)
+    await seedShow(ended, aired, { watched: [11, 12, 21] })
+    renderShow()
+
+    expect(await screen.findByRole('list', { name: 'Épisodes de la saison 2' })).toBeInTheDocument()
+  })
+})
+
+describe('Demi-étoiles', () => {
+  it('note 4,5 étoiles et l’affiche à moitié', async () => {
+    await seedShow(show, episodes)
+    const user = renderShow()
+
+    const review = await screen.findByRole('region', { name: 'Mon avis' })
+    await user.click(within(review).getByRole('radio', { name: '4,5 étoiles' }))
+
+    expect(
+      await within(review).findByRole('radio', { name: '4,5 étoiles', checked: true }),
+    ).toBeInTheDocument()
+    expect(fakeRemote.shows.get(1)?.rating).toBe(4.5)
+    expect(within(review).getByRole('radio', { name: '0,5 étoile' })).toBeInTheDocument()
+  })
+})

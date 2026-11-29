@@ -175,3 +175,51 @@ describe('Connexion', () => {
     expect(await db.library.count()).toBe(0)
   })
 })
+
+describe('Correctifs mobiles', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('« Mot de passe oublié » est une étape d’historique : « Retour » revient à la connexion', async () => {
+    fakeAuth.reset({ signedIn: false })
+    const user = userEvent.setup()
+    renderAt('/')
+
+    await user.click(await screen.findByRole('button', { name: 'Mot de passe oublié ?' }))
+    expect(screen.getByRole('heading', { name: 'Mot de passe oublié' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Retour' }))
+    expect(screen.getByRole('heading', { name: 'Connexion' })).toBeInTheDocument()
+  })
+
+  it('sur écran tactile, la navigation du bas disparaît pendant la saisie', async () => {
+    // Écran tactile (pointer: coarse), interface mobile.
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({
+          matches: query.includes('coarse'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    )
+    const user = userEvent.setup()
+    renderAt('/recherche')
+
+    const search = await screen.findByRole('searchbox')
+    expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument()
+
+    await user.click(search)
+    expect(
+      screen.queryByRole('navigation', { name: 'Navigation principale' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('heading', { name: 'Rechercher une série' }))
+    search.blur()
+    expect(
+      await screen.findByRole('navigation', { name: 'Navigation principale' }),
+    ).toBeInTheDocument()
+  })
+})

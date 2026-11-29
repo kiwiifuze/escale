@@ -61,14 +61,50 @@ export interface ProfileRow<T extends RatedTrackedShow> {
 }
 
 /**
- * Séries du profil selon le filtre, par ordre alphabétique.
+ * Tri de « Mes séries » :
+ * - `name` : ordre alphabétique ;
+ * - `release` : date de sortie (premier épisode diffusé, sinon année), plus récentes d'abord ;
+ * - `rating` : meilleures notes d'abord, séries non notées à la fin.
+ * À égalité, ordre alphabétique.
+ */
+export type ProfileSort = 'name' | 'release' | 'rating'
+
+/** Date de sortie d'une série : premier épisode daté, sinon 1er janvier de son année, sinon null. */
+export function releaseTime(item: RatedTrackedShow): number | null {
+  const airstamps = item.episodes
+    .map((episode) => (episode.airstamp ? Date.parse(episode.airstamp) : Number.NaN))
+    .filter((time) => !Number.isNaN(time))
+  if (airstamps.length > 0) return Math.min(...airstamps)
+  return item.show.year === null ? null : Date.UTC(item.show.year, 0, 1)
+}
+
+/** Compare deux valeurs « plus grande d'abord », les valeurs absentes en dernier. */
+function descendingNullsLast(a: number | null, b: number | null): number {
+  if (a === b) return 0
+  if (a === null) return 1
+  if (b === null) return -1
+  return b - a
+}
+
+/**
+ * Séries du profil selon le filtre et le tri (alphabétique par défaut).
  * « En cours » : toute série suivie qui n'est pas terminée.
  */
 export function profileRows<T extends RatedTrackedShow>(
   items: readonly T[],
   filter: ProfileFilter,
   now: Date,
+  sort: ProfileSort = 'name',
 ): ProfileRow<T>[] {
+  const byName = (a: ProfileRow<T>, b: ProfileRow<T>) =>
+    a.item.show.name.localeCompare(b.item.show.name, 'fr')
+  const compare: Record<ProfileSort, (a: ProfileRow<T>, b: ProfileRow<T>) => number> = {
+    name: byName,
+    release: (a, b) =>
+      descendingNullsLast(releaseTime(a.item), releaseTime(b.item)) || byName(a, b),
+    rating: (a, b) => descendingNullsLast(a.item.rating, b.item.rating) || byName(a, b),
+  }
+
   return items
     .map((item) => ({
       item,
@@ -86,7 +122,7 @@ export function profileRows<T extends RatedTrackedShow>(
           return item.favorite
       }
     })
-    .sort((a, b) => a.item.show.name.localeCompare(b.item.show.name, 'fr'))
+    .sort(compare[sort])
 }
 
 /** Durée lisible : « 45 min », « 12 h 30 », « 3 j 4 h ». */

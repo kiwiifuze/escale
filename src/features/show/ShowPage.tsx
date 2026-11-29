@@ -7,7 +7,7 @@ import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
 import { paths } from '../../app/paths'
 import { library, type LibraryEntry, type ShowSnapshot } from '../../data/library'
-import { computeProgress } from '../../domain/progress'
+import { computeProgress, defaultSeason } from '../../domain/progress'
 import { Button } from '../../ui/Button'
 import { PageTitle } from '../../ui/PageTitle'
 import { Poster } from '../../ui/Poster'
@@ -144,7 +144,7 @@ function LoadedShow({
           episodes={episodes}
           watchedIds={watchedIds}
           editable={followed}
-          initialSeason={progress.nextToWatch?.season ?? progress.nextUpcoming?.season}
+          initialSeason={defaultSeason(episodes, progress)}
           now={now}
         />
 

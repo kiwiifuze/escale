@@ -305,7 +305,7 @@ describe('notes et coups de cœur', () => {
     expect((await library.loadLibrary())[0]).toMatchObject({ rating: null, favorite: true })
   })
 
-  it.each([0, 6, 2.5])('refuse la note %s sans rien envoyer', async (rating) => {
+  it.each([0, 6, 2.3, 0.25])('refuse la note %s sans rien envoyer', async (rating) => {
     const library = setup()
     await library.addToLibrary(7, { kind: 'start' })
 

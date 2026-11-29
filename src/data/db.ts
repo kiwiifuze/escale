@@ -16,7 +16,7 @@ export interface StoredShow extends Show {
 export interface LibraryEntry {
   showId: number
   addedAt: string
-  /** Note de 1 à 5, ou null. */
+  /** Note de 0,5 à 5 (par demi-étoile), ou null. */
   rating: number | null
   favorite: boolean
 }

@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { makeEpisode } from '../test/factories'
 import {
   computeProgress,
+  defaultSeason,
   episodeCode,
   initialWatchedIds,
   isAired,
   needsStartingPoint,
   sortEpisodes,
+  unwatchedBefore,
+  watchedAfter,
 } from './progress'
 
 const NOW = new Date('2026-06-15T12:00:00Z')
@@ -128,5 +131,37 @@ describe('episodeCode', () => {
   it('formate sur deux chiffres', () => {
     expect(episodeCode({ season: 4, number: 5 })).toBe('S04E05')
     expect(episodeCode({ season: 12, number: 110 })).toBe('S12E110')
+  })
+})
+
+describe('defaultSeason', () => {
+  it('saison du prochain épisode à regarder, sinon de la prochaine sortie, sinon la dernière', () => {
+    const watchedS1 = computeProgress({ status: 'running' }, episodes, new Set([1, 2]), NOW)
+    expect(defaultSeason(episodes, watchedS1)).toBe(2)
+
+    const finished = episodes.slice(0, 3)
+    const completed = computeProgress({ status: 'ended' }, finished, new Set([1, 2, 3]), NOW)
+    expect(completed.nextToWatch).toBeNull()
+    expect(defaultSeason(finished, completed)).toBe(2)
+
+    expect(defaultSeason([], completed)).toBeUndefined()
+  })
+})
+
+describe('unwatchedBefore et watchedAfter', () => {
+  it('épisodes précédents sortis et non vus, toutes saisons confondues', () => {
+    // Cible : S02E02 (id 4, pas encore sorti) ; S01E02 est déjà vu.
+    expect(unwatchedBefore(episodes, 4, new Set([2]), NOW).map((episode) => episode.id)).toEqual([
+      1, 3,
+    ])
+    expect(unwatchedBefore(episodes, 1, new Set(), NOW)).toEqual([])
+    expect(unwatchedBefore(episodes, 99, new Set(), NOW)).toEqual([])
+  })
+
+  it('épisodes suivants marqués comme vus', () => {
+    expect(watchedAfter(episodes, 1, new Set([1, 3, 5])).map((episode) => episode.id)).toEqual([
+      3, 5,
+    ])
+    expect(watchedAfter(episodes, 5, new Set([1, 2])).map((episode) => episode.id)).toEqual([])
   })
 })

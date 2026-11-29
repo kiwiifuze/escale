@@ -1,8 +1,15 @@
 import { NavLink } from 'react-router'
 import { mainDestinations } from './destinations'
+import { useTextInputFocused } from './useTextInputFocused'
 
-/** Navigation mobile, fixe en bas de l'écran (UX §2). */
+/**
+ * Navigation mobile, fixe en bas de l'écran (UX §2).
+ * Masquée pendant la saisie : sinon le clavier la remonte et elle mange la moitié de l'écran.
+ */
 export function BottomNav() {
+  const typing = useTextInputFocused()
+  if (typing) return null
+
   return (
     <nav
       aria-label="Navigation principale"

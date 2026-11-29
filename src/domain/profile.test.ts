@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { makeEpisode, makeShow } from '../test/factories'
-import { computeStats, formatDuration, profileRows, type RatedTrackedShow } from './profile'
+import {
+  computeStats,
+  formatDuration,
+  profileRows,
+  releaseTime,
+  type RatedTrackedShow,
+} from './profile'
 
 const NOW = new Date('2026-06-15T12:00:00Z')
 const PAST = '2026-01-01T20:00:00Z'
@@ -91,6 +97,56 @@ describe('profileRows', () => {
   it('fournit la progression de chaque série', () => {
     const [row] = profileRows([bear], 'all', NOW)
     expect(row?.progress).toMatchObject({ watchedAiredCount: 1, airedCount: 2 })
+  })
+})
+
+describe('profileRows : tri', () => {
+  /** Série dont le premier épisode est sorti à `premiere` (ou sans épisode daté). */
+  function released(
+    id: number,
+    name: string,
+    premiere: string | null,
+    options: { year?: number | null; rating?: number | null } = {},
+  ): RatedTrackedShow {
+    return {
+      show: makeShow({ id, name, year: options.year ?? null }),
+      episodes: [
+        makeEpisode({ id: id * 100 + 2, showId: id, number: 2, airstamp: '2026-05-01T20:00:00Z' }),
+        makeEpisode({ id: id * 100 + 1, showId: id, number: 1, airstamp: premiere }),
+      ],
+      watchedIds: new Set(),
+      rating: options.rating ?? null,
+      favorite: false,
+    }
+  }
+
+  const old = released(1, 'Ancienne', '2013-06-01T20:00:00Z', { rating: 3 })
+  const recent = released(2, 'Récente', '2025-09-01T20:00:00Z', { rating: 4.5 })
+  const undated = { ...released(3, 'Sans date', null), episodes: [] }
+  const yearOnly = {
+    ...released(4, 'Année seule', null, { year: 2019, rating: 4.5 }),
+    episodes: [],
+  }
+  const items = [old, undated, recent, yearOnly]
+  const names = (sort: Parameters<typeof profileRows>[3]) =>
+    profileRows(items, 'all', NOW, sort).map((row) => row.item.show.name)
+
+  it('par nom (par défaut)', () => {
+    expect(names(undefined)).toEqual(['Ancienne', 'Année seule', 'Récente', 'Sans date'])
+  })
+
+  it('par date de sortie : premier épisode diffusé, sinon année ; plus récentes d’abord', () => {
+    expect(names('release')).toEqual(['Récente', 'Année seule', 'Ancienne', 'Sans date'])
+  })
+
+  it('par note : meilleures d’abord, égalités par nom, non notées à la fin', () => {
+    expect(names('rating')).toEqual(['Année seule', 'Récente', 'Ancienne', 'Sans date'])
+  })
+
+  it('date de sortie : le plus ancien épisode daté, pas le premier de la liste', () => {
+    expect(releaseTime(old)).toBe(Date.parse('2013-06-01T20:00:00Z'))
+    expect(releaseTime(undated)).toBeNull()
+    expect(releaseTime(yearOnly)).toBe(Date.UTC(2019, 0, 1))
   })
 })
 

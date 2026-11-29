@@ -95,10 +95,12 @@ function createFakeRemote() {
       shows.delete(showId)
       for (const [id, entry] of watched) if (entry.showId === showId) watched.delete(id)
     },
-    async setWatched(entry: RemoteWatched, isWatched: boolean) {
+    async setWatchedMany(entries: RemoteWatched[], isWatched: boolean) {
       guard()
-      if (isWatched) watched.set(entry.episodeId, entry)
-      else watched.delete(entry.episodeId)
+      for (const entry of entries) {
+        if (isWatched) watched.set(entry.episodeId, entry)
+        else watched.delete(entry.episodeId)
+      }
     },
     async updateShow(showId: number, patch: Partial<Pick<RemoteShow, 'rating' | 'favorite'>>) {
       guard()

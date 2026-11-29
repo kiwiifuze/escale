@@ -103,3 +103,33 @@ describe('Profil', () => {
     expect(screen.getByText('Aucune série terminée pour l’instant.')).toBeInTheDocument()
   })
 })
+
+describe('Profil : tri', () => {
+  it('trie « Mes séries » par nom, date de sortie ou note', async () => {
+    await seedLibrary()
+    // Une troisième série, plus récente, notée 4,5.
+    await seedShow(
+      makeShow({ id: 3, name: 'Arcane' }),
+      [makeEpisode({ id: 31, showId: 3, number: 1, airstamp: daysFromNow(-5) })],
+      { rating: 4.5 },
+    )
+    const user = renderProfile()
+    const order = () =>
+      within(screen.getByRole('list', { name: 'Séries' }))
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('aria-label'))
+
+    await screen.findByRole('list', { name: 'Séries' })
+    expect(order()).toEqual(['Arcane', 'Dark', 'The Bear'])
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Trier par' }), 'Date de sortie')
+    expect(order()).toEqual(['Arcane', 'The Bear', 'Dark'])
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Trier par' }), 'Note')
+    expect(order()).toEqual(['Dark', 'Arcane', 'The Bear'])
+
+    // Le tri s'applique aussi dans un filtre.
+    await user.click(screen.getByRole('button', { name: 'En cours' }))
+    expect(order()).toEqual(['Arcane', 'The Bear'])
+  })
+})

@@ -11,7 +11,7 @@ Statut : V0.1 (MVP local-first) livrée le 2026-11-24. V0.2 (compte, notes, prof
 | Backend              | **Supabase** (offre gratuite) : Auth + PostgreSQL + RLS                           | Pas de serveur à écrire, SQL versionné, sécurité au niveau des lignes, développement local Docker. |
 | Données utilisateur  | **PostgreSQL (Supabase)**, source de vérité ; copie locale pour la lecture        | Synchronisation entre appareils.                                                                   |
 | Métadonnées séries   | **API TVmaze** appelée depuis le client, cache **IndexedDB** (Dexie)              | Sans clé, CORS, heure de sortie exacte. Rien n'est copié côté serveur.                             |
-| Notes                | **1 à 5 étoiles + coup de cœur**, par série                                       | Se souvenir de ce qu'on a aimé. Notes privées (pas de reviews publiques).                          |
+| Notes                | **0,5 à 5 étoiles (par demi-étoile) + coup de cœur**, par série                   | Se souvenir de ce qu'on a aimé. Notes privées (pas de reviews publiques).                          |
 | Hors ligne           | Lecture possible ; les modifications demandent une connexion                      | Simple et fiable. File d'attente hors ligne : plus tard.                                           |
 | Hébergement du site  | Statique gratuit (Cloudflare Pages ou Netlify)                                    | 0 €.                                                                                               |
 | Distribution Android | APK installé directement                                                          | Gratuit ; le Play Store (25 $) est hors périmètre.                                                 |
@@ -48,10 +48,10 @@ Règles :
 
 ### PostgreSQL (Supabase) — `supabase/migrations/`
 
-| Table              | Clé                       | Contenu                                                           |
-| ------------------ | ------------------------- | ----------------------------------------------------------------- |
-| `user_shows`       | (`user_id`, `show_id`)    | date d'ajout, `rating` (1–5 ou null), `favorite`, `updated_at`    |
-| `watched_episodes` | (`user_id`, `episode_id`) | `show_id`, date de visionnage ; supprimé en cascade avec la série |
+| Table              | Clé                       | Contenu                                                                          |
+| ------------------ | ------------------------- | -------------------------------------------------------------------------------- |
+| `user_shows`       | (`user_id`, `show_id`)    | date d'ajout, `rating` (0,5–5 par pas de 0,5, ou null), `favorite`, `updated_at` |
+| `watched_episodes` | (`user_id`, `episode_id`) | `show_id`, date de visionnage ; supprimé en cascade avec la série                |
 
 `show_id` et `episode_id` sont les identifiants TVmaze. RLS : chaque utilisateur ne lit et ne modifie que ses lignes ; le rôle anonyme n'a aucun accès. Tests : `supabase/tests/database/`.
 
@@ -78,7 +78,10 @@ Règles :
 - **Barre de progression** : épisodes vus ÷ épisodes diffusés.
 - **Nouvel épisode** : le prochain épisode à regarder est sorti depuis moins de 7 jours.
 - **Ajout d'une série** (« Option C ») : si des épisodes sont déjà sortis, l'application demande « Où en es-tu ? » (_Je commence_, _Je suis à jour_, _Choisir l'épisode_).
-- **Note** : entier de 1 à 5, ou aucune ; le coup de cœur est indépendant de la note.
+- **Note** : de 0,5 à 5 par demi-étoile, ou aucune ; le coup de cœur est indépendant de la note.
+- **Marquage en lot** : marquer un épisode comme vu propose de marquer aussi les épisodes précédents sortis et non vus ; le démarquer propose de démarquer les épisodes suivants vus (toutes saisons confondues).
+- **Saison ouverte par défaut** : celle du prochain épisode à regarder, sinon de la prochaine sortie, sinon la dernière.
+- **Tri du profil** : nom ; date de sortie (premier épisode diffusé, sinon année, plus récentes d'abord) ; note (meilleures d'abord, non notées à la fin).
 - **Heures** : stockées en UTC, affichées dans le fuseau de l'appareil.
 
 ## 6. Contraintes

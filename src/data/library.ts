@@ -7,6 +7,7 @@
  *   (affichage instantané, lecture hors ligne). Sans connexion, les modifications échouent proprement.
  */
 import { initialWatchedIds, sortEpisodes } from '../domain/progress'
+import { isValidRating } from '../domain/rating'
 import type { Episode, StartingPoint } from '../domain/types'
 import { db as defaultDb, type EscaleDatabase, type LibraryEntry, type StoredShow } from './db'
 
@@ -179,21 +180,28 @@ export function createLibrary({
     )
   }
 
-  async function setWatched(episode: Episode, watched: boolean): Promise<void> {
-    const entry = {
+  /** Marque (ou démarque) plusieurs épisodes en une fois : compte d'abord, puis copie locale. */
+  async function setWatchedMany(episodes: readonly Episode[], watched: boolean): Promise<void> {
+    if (episodes.length === 0) return
+    const watchedAt = clock().toISOString()
+    const entries = episodes.map((episode) => ({
       episodeId: episode.id,
       showId: episode.showId,
-      watchedAt: clock().toISOString(),
-    }
-    await remote.setWatched(entry, watched)
-    if (watched) await database.watched.put(entry)
-    else await database.watched.delete(episode.id)
+      watchedAt,
+    }))
+    await remote.setWatchedMany(entries, watched)
+    if (watched) await database.watched.bulkPut(entries)
+    else await database.watched.bulkDelete(entries.map((entry) => entry.episodeId))
   }
 
-  /** Note de 1 à 5 étoiles, ou null pour la retirer. */
+  async function setWatched(episode: Episode, watched: boolean): Promise<void> {
+    await setWatchedMany([episode], watched)
+  }
+
+  /** Note de 0,5 à 5 étoiles par demi-étoile, ou null pour la retirer. */
   async function setRating(showId: number, rating: number | null): Promise<void> {
-    if (rating !== null && !(Number.isInteger(rating) && rating >= 1 && rating <= 5)) {
-      throw new RangeError(`Note invalide : ${rating} (attendu : entier de 1 à 5)`)
+    if (rating !== null && !isValidRating(rating)) {
+      throw new RangeError(`Note invalide : ${rating} (attendu : 0,5 à 5 par pas de 0,5)`)
     }
     await remote.updateShow(showId, { rating })
     await database.library.update(showId, { rating })
@@ -295,6 +303,7 @@ export function createLibrary({
     addToLibrary,
     removeFromLibrary,
     setWatched,
+    setWatchedMany,
     setRating,
     setFavorite,
     entry,

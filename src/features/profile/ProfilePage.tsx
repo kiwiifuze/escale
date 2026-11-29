@@ -14,6 +14,7 @@ import {
   formatDuration,
   profileRows,
   type ProfileFilter,
+  type ProfileSort,
   type ProfileRow,
 } from '../../domain/profile'
 import { Badge } from '../../ui/Badge'
@@ -34,10 +35,17 @@ const filters: Array<{ value: ProfileFilter; label: string; empty: string }> = [
   { value: 'favorites', label: 'Coups de cœur', empty: 'Aucun coup de cœur pour l’instant.' },
 ]
 
+const sorts: Array<{ value: ProfileSort; label: string }> = [
+  { value: 'name', label: 'Nom' },
+  { value: 'release', label: 'Date de sortie' },
+  { value: 'rating', label: 'Note' },
+]
+
 export function ProfilePage() {
   const items = useLiveQuery(() => library.loadLibrary(), [])
   const now = useNow()
   const [filter, setFilter] = useState<ProfileFilter>('all')
+  const [sort, setSort] = useState<ProfileSort>('name')
 
   return (
     <>
@@ -70,8 +78,22 @@ export function ProfilePage() {
                 </button>
               ))}
             </div>
+            <label className="mb-4 flex items-center gap-2 text-small text-ink-muted">
+              Trier par
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value as ProfileSort)}
+                className="h-9 rounded-input border border-border bg-surface-raised px-2 text-small text-ink"
+              >
+                {sorts.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
             <ShowList
-              rows={profileRows(items, filter, now)}
+              rows={profileRows(items, filter, now, sort)}
               emptyMessage={filters.find(({ value }) => value === filter)!.empty}
               libraryEmpty={items.length === 0}
             />

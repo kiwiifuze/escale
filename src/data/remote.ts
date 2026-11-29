@@ -35,7 +35,8 @@ export interface RemoteLibrary {
   /** Ajoute une série et ses épisodes déjà vus. */
   addShow(show: RemoteShow, watched: RemoteWatched[]): Promise<void>
   removeShow(showId: number): Promise<void>
-  setWatched(entry: RemoteWatched, watched: boolean): Promise<void>
+  /** Marque (ou démarque) plusieurs épisodes en une fois. */
+  setWatchedMany(entries: RemoteWatched[], watched: boolean): Promise<void>
   updateShow(showId: number, patch: Partial<Pick<RemoteShow, 'rating' | 'favorite'>>): Promise<void>
   /** Fusionne des données locales dans le compte, sans écraser l'existant. */
   importAll(shows: RemoteShow[], watched: RemoteWatched[]): Promise<void>
@@ -61,6 +62,9 @@ function toRemoteError(error: PostgrestLikeError): RemoteError {
 
 /** Taille d'une page de lecture : Supabase plafonne chaque réponse à 1 000 lignes (max_rows). */
 export const PAGE_SIZE = 1000
+
+/** Nombre d'épisodes par requête d'écriture groupée. */
+export const WRITE_BATCH_SIZE = 200
 
 /**
  * Lit toutes les lignes d'une table, page par page : une seule requête serait tronquée
@@ -160,15 +164,27 @@ export function createSupabaseRemote(supabase: () => SupabaseClient): RemoteLibr
       await run(supabase().from('user_shows').delete().eq('show_id', showId))
     },
 
-    async setWatched(entry, watched) {
-      if (watched) {
-        await run(
-          supabase()
-            .from('watched_episodes')
-            .upsert(toWatchedRow(entry), { onConflict: 'user_id,episode_id' }),
-        )
-      } else {
-        await run(supabase().from('watched_episodes').delete().eq('episode_id', entry.episodeId))
+    async setWatchedMany(entries, watched) {
+      // Par paquets : une suppression liste les identifiants dans l'URL, dont la longueur est limitée.
+      for (let start = 0; start < entries.length; start += WRITE_BATCH_SIZE) {
+        const batch = entries.slice(start, start + WRITE_BATCH_SIZE)
+        if (watched) {
+          await run(
+            supabase()
+              .from('watched_episodes')
+              .upsert(batch.map(toWatchedRow), { onConflict: 'user_id,episode_id' }),
+          )
+        } else {
+          await run(
+            supabase()
+              .from('watched_episodes')
+              .delete()
+              .in(
+                'episode_id',
+                batch.map((entry) => entry.episodeId),
+              ),
+          )
+        }
       }
     },
 

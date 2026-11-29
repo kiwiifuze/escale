@@ -99,6 +99,47 @@ export function initialWatchedIds(
   }
 }
 
+/**
+ * Saison ouverte par défaut sur la page série : celle du prochain épisode à regarder,
+ * sinon celle de la prochaine sortie, sinon la dernière (série terminée ou à jour).
+ */
+export function defaultSeason(
+  episodes: readonly Episode[],
+  progress: Pick<ShowProgress, 'nextToWatch' | 'nextUpcoming'>,
+): number | undefined {
+  if (progress.nextToWatch) return progress.nextToWatch.season
+  if (progress.nextUpcoming) return progress.nextUpcoming.season
+  if (episodes.length === 0) return undefined
+  return Math.max(...episodes.map((episode) => episode.season))
+}
+
+/** Épisodes déjà sortis, placés avant `episodeId` et pas encore vus (toutes saisons confondues). */
+export function unwatchedBefore(
+  episodes: readonly Episode[],
+  episodeId: number,
+  watchedIds: ReadonlySet<number>,
+  now: Date,
+): Episode[] {
+  const sorted = sortEpisodes(episodes)
+  const index = sorted.findIndex((episode) => episode.id === episodeId)
+  if (index === -1) return []
+  return sorted
+    .slice(0, index)
+    .filter((episode) => isAired(episode, now) && !watchedIds.has(episode.id))
+}
+
+/** Épisodes placés après `episodeId` et marqués comme vus (toutes saisons confondues). */
+export function watchedAfter(
+  episodes: readonly Episode[],
+  episodeId: number,
+  watchedIds: ReadonlySet<number>,
+): Episode[] {
+  const sorted = sortEpisodes(episodes)
+  const index = sorted.findIndex((episode) => episode.id === episodeId)
+  if (index === -1) return []
+  return sorted.slice(index + 1).filter((episode) => watchedIds.has(episode.id))
+}
+
 /** Libellé court d'un épisode, ex. « S04E05 ». */
 export function episodeCode(episode: Pick<Episode, 'season' | 'number'>): string {
   const pad = (value: number) => String(value).padStart(2, '0')

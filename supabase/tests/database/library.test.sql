@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(22);
 
 -- Deux utilisateurs de test.
 insert into auth.users (id, email)
@@ -62,6 +62,26 @@ select results_eq(
   $$ select rating::int, favorite from public.user_shows where show_id = 1 $$,
   $$ values (5, true) $$,
   'La note et le coup de cœur sont enregistrés'
+);
+
+-- Demi-étoiles (0,5 à 5 par pas de 0,5)
+select lives_ok(
+  $$ update public.user_shows set rating = 4.5 where show_id = 2 $$,
+  'Une note de 4,5 étoiles est acceptée'
+);
+select lives_ok(
+  $$ update public.user_shows set rating = 0.5 where show_id = 2 $$,
+  'Une note de 0,5 étoile est acceptée'
+);
+select throws_ok(
+  $$ update public.user_shows set rating = 3.3 where show_id = 2 $$,
+  '23514', null,
+  'Une note qui n''est pas un multiple de 0,5 est refusée'
+);
+select results_eq(
+  $$ select rating from public.user_shows where show_id = 2 $$,
+  $$ values (0.5::numeric) $$,
+  'La demi-étoile est conservée exactement'
 );
 
 -- Intégrité

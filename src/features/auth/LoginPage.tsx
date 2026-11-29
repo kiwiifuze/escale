@@ -3,21 +3,36 @@
  * « Mot de passe oublié » envoie un lien de réinitialisation par e-mail.
  */
 import { useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { auth } from '../../data/auth'
 import { Button } from '../../ui/Button'
 import { TextField } from '../../ui/TextField'
 import { AuthScreen } from './AuthScreen'
 
-type Mode = 'sign-in' | 'forgot'
+/** Paramètre d'URL du formulaire « mot de passe oublié ». */
+const FORGOT_PARAM = 'mot-de-passe-oublie'
 
 export function LoginPage() {
-  const [mode, setMode] = useState<Mode>('sign-in')
+  // Le formulaire « mot de passe oublié » est une entrée d'historique : le bouton retour
+  // (navigateur ou Android) ramène à la connexion au lieu de quitter l'application.
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const forgot = params.has(FORGOT_PARAM)
   const [email, setEmail] = useState('')
 
-  return mode === 'sign-in' ? (
-    <SignInForm email={email} onEmailChange={setEmail} onForgot={() => setMode('forgot')} />
+  function back() {
+    if (window.history.state?.idx > 0) navigate(-1)
+    else setParams({}, { replace: true })
+  }
+
+  return forgot ? (
+    <ForgotPasswordForm email={email} onEmailChange={setEmail} onBack={back} />
   ) : (
-    <ForgotPasswordForm email={email} onEmailChange={setEmail} onBack={() => setMode('sign-in')} />
+    <SignInForm
+      email={email}
+      onEmailChange={setEmail}
+      onForgot={() => setParams({ [FORGOT_PARAM]: '' })}
+    />
   )
 }
 
