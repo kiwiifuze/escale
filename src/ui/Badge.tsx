@@ -6,6 +6,8 @@ const tones = {
   progress: 'bg-progress text-brand',
   /** À venir : mint, texte sombre. */
   info: 'bg-info text-ink',
+  /** Arrêtée : gris de structure, texte atténué. */
+  muted: 'bg-background text-ink-muted',
 } as const
 
 export function Badge({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {

@@ -35,7 +35,10 @@ export function computeStats(items: readonly RatedTrackedShow[], now: Date): Pro
       watchedEpisodes++
       watchTimeMinutes += episode.runtime ?? 0
     }
-    if (computeProgress(item.show, item.episodes, item.watchedIds, now).status === 'completed') {
+    const completed =
+      computeProgress(item.show, item.episodes, item.watchedIds, now).status === 'completed'
+    // Une série arrêtée n'est pas « terminée », même si tous les épisodes connus sont vus.
+    if (completed && !item.stopped) {
       completedCount++
     }
     if (item.rating !== null) ratings.push(item.rating)
@@ -53,7 +56,11 @@ export function computeStats(items: readonly RatedTrackedShow[], now: Date): Pro
   }
 }
 
-export type ProfileFilter = 'all' | 'in-progress' | 'completed' | 'favorites'
+/**
+ * Filtres de « Mes séries ». Une série arrêtée n'est ni « en cours » ni « terminée » :
+ * elle a son propre filtre (même logique que les sections de la bibliothèque).
+ */
+export type ProfileFilter = 'all' | 'in-progress' | 'completed' | 'stopped' | 'favorites'
 
 export interface ProfileRow<T extends RatedTrackedShow> {
   item: T
@@ -115,9 +122,11 @@ export function profileRows<T extends RatedTrackedShow>(
         case 'all':
           return true
         case 'in-progress':
-          return progress.status !== 'completed'
+          return !item.stopped && progress.status !== 'completed'
         case 'completed':
-          return progress.status === 'completed'
+          return !item.stopped && progress.status === 'completed'
+        case 'stopped':
+          return item.stopped === true
         case 'favorites':
           return item.favorite
       }

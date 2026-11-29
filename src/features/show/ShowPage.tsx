@@ -17,6 +17,7 @@ import { EpisodeList } from './EpisodeList'
 import { FollowActions } from './FollowActions'
 import { MyReview } from './MyReview'
 import { ProgressSummary } from './ProgressSummary'
+import { StopButton, StoppedNotice } from './StopControl'
 import { useShowDetails } from './useShowDetails'
 
 export function ShowPage() {
@@ -131,6 +132,7 @@ function LoadedShow({
 
         {entry ? (
           <>
+            <StoppedNotice entry={entry} name={show.name} />
             <MyReview entry={entry} />
             <ProgressSummary progress={progress} now={now} />
           </>
@@ -148,7 +150,12 @@ function LoadedShow({
           now={now}
         />
 
-        {followed && <FollowActions show={show} followed />}
+        {entry && (
+          <div className="flex flex-col">
+            <StopButton entry={entry} name={show.name} />
+            <FollowActions show={show} followed />
+          </div>
+        )}
       </div>
     </div>
   )

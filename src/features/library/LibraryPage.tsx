@@ -53,7 +53,7 @@ export function LibraryPage() {
     )
   }
 
-  const { toWatch, upcoming, upToDate, completed } = groupLibrary(items, now)
+  const { toWatch, upcoming, upToDate, completed, stopped } = groupLibrary(items, now)
 
   return (
     <>
@@ -92,41 +92,77 @@ export function LibraryPage() {
       )}
 
       {completed.length > 0 && (
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-1 text-h3 text-ink-muted">
-            Terminées ({completed.length})
-            <ChevronRight
-              aria-hidden
-              size={18}
-              className="transition-transform group-open:rotate-90"
-            />
-          </summary>
-          <div className="mt-3">
-            <CompactList views={completed} />
-          </div>
-        </details>
+        <Collapsible title="Terminées" count={completed.length}>
+          <CompactList views={completed} />
+        </Collapsible>
+      )}
+
+      {stopped.length > 0 && (
+        <Collapsible title="Arrêtées" count={stopped.length}>
+          <CompactList
+            views={stopped}
+            detail={({ progress }) =>
+              `${progress.watchedAiredCount} / ${progress.airedCount} épisodes vus`
+            }
+          />
+        </Collapsible>
       )}
     </>
   )
 }
 
-/** Liste compacte (« À jour », « Terminées ») : historique, peu d'informations. */
-function CompactList({ views, badge }: { views: View[]; badge?: ReactNode }) {
+/** Section repliée par défaut (« Terminées », « Arrêtées ») : historique, consulté rarement. */
+function Collapsible({
+  title,
+  count,
+  children,
+}: {
+  title: string
+  count: number
+  children: ReactNode
+}) {
+  return (
+    <details className="group mb-6">
+      <summary className="flex cursor-pointer list-none items-center gap-1 text-h3 text-ink-muted">
+        {title} ({count})
+        <ChevronRight aria-hidden size={18} className="transition-transform group-open:rotate-90" />
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
+  )
+}
+
+/** Liste compacte (« À jour », « Terminées », « Arrêtées ») : historique, peu d'informations. */
+function CompactList({
+  views,
+  badge,
+  detail,
+}: {
+  views: View[]
+  badge?: ReactNode
+  detail?: (view: View) => string
+}) {
   return (
     <ul className="grid gap-2 lg:grid-cols-2 xl:grid-cols-3">
-      {views.map(({ item }) => (
-        <li key={item.show.id}>
-          <Link
-            to={showPath(item.show.id)}
-            className="flex items-center gap-3 rounded-card bg-surface p-2 shadow-soft"
-          >
-            <Poster src={item.show.posterUrl} size="thumb" />
-            <span className="min-w-0 flex-1 truncate text-body text-ink">{item.show.name}</span>
-            <RatingBadge rating={item.rating} favorite={item.favorite} />
-            {badge}
-          </Link>
-        </li>
-      ))}
+      {views.map((view) => {
+        const { item } = view
+        return (
+          <li key={item.show.id}>
+            <Link
+              to={showPath(item.show.id)}
+              className="flex items-center gap-3 rounded-card bg-surface p-2 shadow-soft"
+            >
+              <Poster src={item.show.posterUrl} size="thumb" />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-body text-ink">{item.show.name}</span>
+                {detail && <span className="text-caption text-ink-muted">{detail(view)}</span>}
+              </span>
+              <RatingBadge rating={item.rating} favorite={item.favorite} />
+              {badge}
+            </Link>
+          </li>
+        )
+      })}
     </ul>
   )
 }

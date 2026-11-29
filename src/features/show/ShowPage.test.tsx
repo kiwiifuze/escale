@@ -296,3 +296,40 @@ describe('Demi-étoiles', () => {
     expect(within(review).getByRole('radio', { name: '0,5 étoile' })).toBeInTheDocument()
   })
 })
+
+describe('Série arrêtée', () => {
+  it('arrête la série puis la reprend, sans perdre la progression', async () => {
+    await seedShow(show, episodes, { watched: [11] })
+    vi.mocked(tvmaze.getShowWithEpisodes).mockResolvedValue({ show, episodes })
+    const user = renderShow()
+
+    await user.click(await screen.findByRole('button', { name: 'Arrêter cette série' }))
+
+    expect(await screen.findByText('The Bear arrêtée.')).toBeInTheDocument()
+    const notice = await screen.findByRole('region', { name: 'Série arrêtée' })
+    expect(notice).toHaveTextContent('Ta progression et ton avis sont conservés.')
+    expect((await db.library.get(1))?.stoppedAt).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Arrêter cette série' })).not.toBeInTheDocument()
+    // Les épisodes restent modifiables, la progression est intacte.
+    expect(screen.getByText('1 / 3 épisodes vus')).toBeInTheDocument()
+
+    await user.click(within(notice).getByRole('button', { name: 'Reprendre la série' }))
+    expect(await screen.findByText('The Bear reprise.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Série arrêtée' })).not.toBeInTheDocument()
+    expect((await db.library.get(1))?.stoppedAt).toBeNull()
+  })
+
+  it('hors ligne, la série n’est pas arrêtée et un message l’explique', async () => {
+    await seedShow(show, episodes)
+    vi.mocked(tvmaze.getShowWithEpisodes).mockResolvedValue({ show, episodes })
+    fakeRemote.failWith(new Error('Failed to fetch'))
+    const user = renderShow()
+
+    await user.click(await screen.findByRole('button', { name: 'Arrêter cette série' }))
+
+    expect(await screen.findByRole('button', { name: 'Arrêter cette série' })).toBeEnabled()
+    expect((await db.library.get(1))?.stoppedAt).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Série arrêtée' })).not.toBeInTheDocument()
+    fakeRemote.failWith(null)
+  })
+})

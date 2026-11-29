@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(25);
 
 -- Deux utilisateurs de test.
 insert into auth.users (id, email)
@@ -82,6 +82,21 @@ select results_eq(
   $$ select rating from public.user_shows where show_id = 2 $$,
   $$ values (0.5::numeric) $$,
   'La demi-étoile est conservée exactement'
+);
+
+-- Séries arrêtées
+select lives_ok(
+  $$ update public.user_shows set stopped_at = now() where show_id = 2 $$,
+  'Alice arrête une série'
+);
+select results_eq(
+  $$ select stopped_at is not null, rating from public.user_shows where show_id = 2 $$,
+  $$ values (true, 0.5::numeric) $$,
+  'L''arrêt conserve la note (et la série reste dans la bibliothèque)'
+);
+select lives_ok(
+  $$ update public.user_shows set stopped_at = null where show_id = 2 $$,
+  'Alice reprend la série'
 );
 
 -- Intégrité

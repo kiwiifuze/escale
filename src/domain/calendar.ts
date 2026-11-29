@@ -31,7 +31,9 @@ export function buildCalendar(
   const today = dayKey(now, options)
   const horizon = now.getTime() + (options.horizonDays ?? CALENDAR_HORIZON_DAYS) * 86_400_000
 
-  const events: CalendarEvent[] = items.flatMap(({ show, episodes }) =>
+  // Les séries arrêtées n'apparaissent plus dans le calendrier.
+  const followed = items.filter((item) => !item.stopped)
+  const events: CalendarEvent[] = followed.flatMap(({ show, episodes }) =>
     episodes.flatMap((episode) => {
       if (episode.airstamp === null) return []
       const date = new Date(episode.airstamp)

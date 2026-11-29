@@ -17,6 +17,7 @@ export async function seedShow(
     watched = [] as number[],
     rating = null as number | null,
     favorite = false,
+    stopped = false,
   } = {},
 ) {
   // Cache « frais » : aucune resynchronisation TVmaze ne sera tentée.
@@ -24,7 +25,13 @@ export async function seedShow(
   await db.episodes.bulkPut(episodes)
   if (followed) {
     const now = new Date().toISOString()
-    await db.library.put({ showId: show.id, addedAt: now, rating, favorite })
+    await db.library.put({
+      showId: show.id,
+      addedAt: now,
+      rating,
+      favorite,
+      stoppedAt: stopped ? now : null,
+    })
     await db.watched.bulkPut(
       watched.map((episodeId) => ({ episodeId, showId: show.id, watchedAt: now })),
     )

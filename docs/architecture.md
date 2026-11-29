@@ -48,10 +48,10 @@ Règles :
 
 ### PostgreSQL (Supabase) — `supabase/migrations/`
 
-| Table              | Clé                       | Contenu                                                                          |
-| ------------------ | ------------------------- | -------------------------------------------------------------------------------- |
-| `user_shows`       | (`user_id`, `show_id`)    | date d'ajout, `rating` (0,5–5 par pas de 0,5, ou null), `favorite`, `updated_at` |
-| `watched_episodes` | (`user_id`, `episode_id`) | `show_id`, date de visionnage ; supprimé en cascade avec la série                |
+| Table              | Clé                       | Contenu                                                                                                         |
+| ------------------ | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `user_shows`       | (`user_id`, `show_id`)    | date d'ajout, `rating` (0,5–5 par pas de 0,5, ou null), `favorite`, `stopped_at` (null si suivie), `updated_at` |
+| `watched_episodes` | (`user_id`, `episode_id`) | `show_id`, date de visionnage ; supprimé en cascade avec la série                                               |
 
 `show_id` et `episode_id` sont les identifiants TVmaze. RLS : chaque utilisateur ne lit et ne modifie que ses lignes ; le rôle anonyme n'a aucun accès. Tests : `supabase/tests/database/`.
 
@@ -79,6 +79,7 @@ Règles :
 - **Nouvel épisode** : le prochain épisode à regarder est sorti depuis moins de 7 jours.
 - **Ajout d'une série** (« Option C ») : si des épisodes sont déjà sortis, l'application demande « Où en es-tu ? » (_Je commence_, _Je suis à jour_, _Choisir l'épisode_).
 - **Note** : de 0,5 à 5 par demi-étoile, ou aucune ; le coup de cœur est indépendant de la note.
+- **Série arrêtée** (`stopped_at` renseigné) : conservée avec sa progression et sa note, elle quitte _À regarder_, _À venir_, _À jour_, _Terminées_ et le calendrier, et apparaît dans _Arrêtées_. Elle ne compte pas dans les séries terminées du profil. On peut la reprendre à tout moment.
 - **Marquage en lot** : marquer un épisode comme vu propose de marquer aussi les épisodes précédents sortis et non vus ; le démarquer propose de démarquer les épisodes suivants vus (toutes saisons confondues).
 - **Saison ouverte par défaut** : celle du prochain épisode à regarder, sinon de la prochaine sortie, sinon la dernière.
 - **Tri du profil** : nom ; date de sortie (premier épisode diffusé, sinon année, plus récentes d'abord) ; note (meilleures d'abord, non notées à la fin).

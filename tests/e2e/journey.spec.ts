@@ -203,6 +203,50 @@ test('retirer une série demande une confirmation', async ({ page, account }) =>
   await expect(page.getByText('Ta bibliothèque est vide.')).toBeVisible()
 })
 
+test('arrêter une série qui ne plaît plus, la retrouver arrêtée ailleurs, puis la reprendre', async ({
+  page,
+  account,
+  browser,
+}) => {
+  await signIn(page, account, '/recherche?q=comptoir')
+  const card = page.getByRole('article', { name: 'Le Comptoir' })
+  await card.getByRole('button', { name: 'Ajouter Le Comptoir' }).click()
+  await card.getByRole('button', { name: 'Je commence' }).click()
+  await expect(card.getByText('Suivie')).toBeVisible()
+
+  await card.getByRole('link').click()
+  await page.getByRole('button', { name: 'S01E01 vu' }).click()
+  await page.getByRole('button', { name: 'Arrêter cette série' }).click()
+  await expect(page.getByRole('region', { name: 'Série arrêtée' })).toBeVisible()
+
+  // Sur un autre appareil : la série est arrêtée, hors de « À regarder », progression conservée.
+  const otherDevice = await browser.newContext()
+  const otherPage = await otherDevice.newPage()
+  await mockTvmaze(otherPage)
+  await signIn(otherPage, account)
+  await expect(otherPage.getByRole('region', { name: 'À regarder' })).not.toContainText(
+    'Le Comptoir',
+  )
+  await otherPage.getByText('Arrêtées (1)').click()
+  const stopped = otherPage.getByRole('link', { name: /Le Comptoir/ })
+  await expect(stopped).toContainText('1 / 4 épisodes vus')
+
+  // La reprendre : elle revient dans « À regarder ».
+  await stopped.click()
+  await otherPage
+    .getByRole('region', { name: 'Série arrêtée' })
+    .getByRole('button', { name: 'Reprendre la série' })
+    .click()
+  await expect(otherPage.getByText('Le Comptoir reprise.')).toBeVisible()
+  await otherPage.getByRole('link', { name: 'Séries' }).click()
+  await expect(
+    otherPage
+      .getByRole('region', { name: 'À regarder' })
+      .getByRole('link', { name: 'Le Comptoir' }),
+  ).toBeVisible()
+  await otherDevice.close()
+})
+
 test('connexion refusée avec un mauvais mot de passe, puis déconnexion', async ({
   page,
   account,

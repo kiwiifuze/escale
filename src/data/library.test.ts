@@ -230,6 +230,7 @@ describe('compte : synchronisation', () => {
       addedAt: NOW.toISOString(),
       rating: null,
       favorite: false,
+      stoppedAt: null,
     })
     await database.watched.put({ episodeId: 1, showId: 7, watchedAt: NOW.toISOString() })
 
@@ -244,14 +245,20 @@ describe('compte : synchronisation', () => {
   it('remplace la copie locale par les données du compte', async () => {
     const library = setup()
     await library.syncFromRemote(USER)
-    fakeRemote.shows.set(7, { showId: 7, addedAt: NOW.toISOString(), rating: 4, favorite: true })
+    fakeRemote.shows.set(7, {
+      showId: 7,
+      addedAt: NOW.toISOString(),
+      rating: 4,
+      favorite: true,
+      stoppedAt: null,
+    })
     fakeRemote.watched.set(2, { episodeId: 2, showId: 7, watchedAt: NOW.toISOString() })
 
     const result = await library.syncFromRemote(USER)
 
     expect(result.imported).toBe(0)
     const [item] = await library.loadLibrary()
-    expect(item).toMatchObject({ rating: 4, favorite: true })
+    expect(item).toMatchObject({ rating: 4, favorite: true, stoppedAt: null })
     expect(item!.watchedIds).toEqual(new Set([2]))
     // Les infos TVmaze manquantes ont été récupérées.
     expect(getShowWithEpisodes).toHaveBeenCalledWith(7)
@@ -264,6 +271,7 @@ describe('compte : synchronisation', () => {
       addedAt: NOW.toISOString(),
       rating: null,
       favorite: false,
+      stoppedAt: null,
     })
     await library.syncFromRemote('autre-compte')
     fakeRemote.reset()
@@ -297,12 +305,16 @@ describe('notes et coups de cœur', () => {
     await library.setRating(7, 4)
     await library.setFavorite(7, true)
 
-    expect(fakeRemote.shows.get(7)).toMatchObject({ rating: 4, favorite: true })
-    expect(await library.entry(7)).toMatchObject({ rating: 4, favorite: true })
+    expect(fakeRemote.shows.get(7)).toMatchObject({ rating: 4, favorite: true, stoppedAt: null })
+    expect(await library.entry(7)).toMatchObject({ rating: 4, favorite: true, stoppedAt: null })
 
     await library.setRating(7, null)
     expect(fakeRemote.shows.get(7)?.rating).toBeNull()
-    expect((await library.loadLibrary())[0]).toMatchObject({ rating: null, favorite: true })
+    expect((await library.loadLibrary())[0]).toMatchObject({
+      rating: null,
+      favorite: true,
+      stoppedAt: null,
+    })
   })
 
   it.each([0, 6, 2.3, 0.25])('refuse la note %s sans rien envoyer', async (rating) => {
@@ -320,5 +332,33 @@ describe('notes et coups de cœur', () => {
 
     await expect(library.setRating(7, 5)).rejects.toThrow('hors ligne')
     expect((await library.entry(7))?.rating).toBeNull()
+  })
+})
+
+describe('séries arrêtées', () => {
+  it('arrête puis reprend une série en gardant sa progression et sa note', async () => {
+    const library = setup()
+    await library.addToLibrary(7, { kind: 'start' })
+    await library.setWatched(episodes[1]!, true)
+    await library.setRating(7, 3.5)
+
+    await library.setStopped(7, true)
+    expect(fakeRemote.shows.get(7)?.stoppedAt).toBe(NOW.toISOString())
+    const [stopped] = await library.loadLibrary()
+    expect(stopped).toMatchObject({ stopped: true, stoppedAt: NOW.toISOString(), rating: 3.5 })
+    expect(stopped!.watchedIds.size).toBe(1)
+
+    await library.setStopped(7, false)
+    expect(fakeRemote.shows.get(7)?.stoppedAt).toBeNull()
+    expect((await library.loadLibrary())[0]).toMatchObject({ stopped: false, stoppedAt: null })
+  })
+
+  it('hors ligne, la série reste suivie', async () => {
+    const library = setup()
+    await library.addToLibrary(7, { kind: 'start' })
+    fakeRemote.failWith(new Error('hors ligne'))
+
+    await expect(library.setStopped(7, true)).rejects.toThrow('hors ligne')
+    expect((await library.entry(7))?.stoppedAt).toBeNull()
   })
 })

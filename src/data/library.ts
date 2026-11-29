@@ -28,6 +28,9 @@ export interface LibraryItem extends ShowSnapshot {
   addedAt: string
   rating: number | null
   favorite: boolean
+  /** Série arrêtée (elle ne plaisait plus) : progression et avis conservés. */
+  stopped: boolean
+  stoppedAt: string | null
   watchedIds: Set<number>
 }
 
@@ -151,7 +154,13 @@ export function createLibrary({
     const { episodes } = await getShow(showId)
     const now = clock()
     const at = now.toISOString()
-    const entry: LibraryEntry = { showId, addedAt: at, rating: null, favorite: false }
+    const entry: LibraryEntry = {
+      showId,
+      addedAt: at,
+      rating: null,
+      favorite: false,
+      stoppedAt: null,
+    }
     const watched = initialWatchedIds(episodes, startingPoint, now).map((episodeId) => ({
       episodeId,
       showId,
@@ -210,6 +219,16 @@ export function createLibrary({
   async function setFavorite(showId: number, favorite: boolean): Promise<void> {
     await remote.updateShow(showId, { favorite })
     await database.library.update(showId, { favorite })
+  }
+
+  /**
+   * Arrête une série (elle ne plaisait plus) ou la reprend. Elle reste dans la bibliothèque,
+   * avec sa progression et son avis, mais sort de « À regarder », « À venir » et du calendrier.
+   */
+  async function setStopped(showId: number, stopped: boolean): Promise<void> {
+    const stoppedAt = stopped ? clock().toISOString() : null
+    await remote.updateShow(showId, { stoppedAt })
+    await database.library.update(showId, { stoppedAt })
   }
 
   // --- Lecture (copie locale) -------------------------------------------------------------------
@@ -287,6 +306,8 @@ export function createLibrary({
           addedAt: entry.addedAt,
           rating: entry.rating ?? null,
           favorite: entry.favorite ?? false,
+          stopped: (entry.stoppedAt ?? null) !== null,
+          stoppedAt: entry.stoppedAt ?? null,
           watchedIds: new Set(watched),
         }
       }),
@@ -306,6 +327,7 @@ export function createLibrary({
     setWatchedMany,
     setRating,
     setFavorite,
+    setStopped,
     entry,
     isInLibrary,
     followedShowIds,

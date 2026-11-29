@@ -8,6 +8,8 @@ export interface TrackedShow {
   show: Show
   episodes: readonly Episode[]
   watchedIds: ReadonlySet<number>
+  /** Série arrêtée par l'utilisateur (elle ne lui plaisait plus) : progression conservée. */
+  stopped?: boolean
 }
 
 export interface TrackedShowView<T extends TrackedShow> {
@@ -24,20 +26,24 @@ export interface LibrarySections<T extends TrackedShow> {
   upToDate: TrackedShowView<T>[]
   /** Séries finies et entièrement vues. */
   completed: TrackedShowView<T>[]
+  /** Séries arrêtées : hors de toutes les autres sections, quel que soit leur avancement. */
+  stopped: TrackedShowView<T>[]
 }
 
 export function groupLibrary<T extends TrackedShow>(
   items: readonly T[],
   now: Date,
 ): LibrarySections<T> {
+  const byName = (a: TrackedShowView<T>, b: TrackedShowView<T>) =>
+    a.item.show.name.localeCompare(b.item.show.name, 'fr')
   const views = items.map((item) => ({
     item,
     progress: computeProgress(item.show, item.episodes, item.watchedIds, now),
   }))
-  const byName = (a: TrackedShowView<T>, b: TrackedShowView<T>) =>
-    a.item.show.name.localeCompare(b.item.show.name, 'fr')
+  // Une série arrêtée est un choix explicite : elle ne réclame plus d'attention.
+  const followed = views.filter((view) => !view.item.stopped)
 
-  const toWatch = views
+  const toWatch = followed
     .filter((view) => view.progress.status === 'to-watch')
     .sort(
       (a, b) =>
@@ -48,17 +54,19 @@ export function groupLibrary<T extends TrackedShow>(
     )
 
   // Une série peut à la fois avoir des épisodes à regarder et une prochaine sortie (maquette).
-  const upcoming = views
+  const upcoming = followed
     .filter((view) => view.progress.nextUpcoming !== null)
     .sort((a, b) => airTime(a.progress.nextUpcoming) - airTime(b.progress.nextUpcoming))
 
-  const upToDate = views
+  const upToDate = followed
     .filter((view) => view.progress.status === 'up-to-date' && view.progress.nextUpcoming === null)
     .sort(byName)
 
-  const completed = views.filter((view) => view.progress.status === 'completed').sort(byName)
+  const completed = followed.filter((view) => view.progress.status === 'completed').sort(byName)
 
-  return { toWatch, upcoming, upToDate, completed }
+  const stopped = views.filter((view) => view.item.stopped).sort(byName)
+
+  return { toWatch, upcoming, upToDate, completed, stopped }
 }
 
 function airTime(episode: Episode | null): number {

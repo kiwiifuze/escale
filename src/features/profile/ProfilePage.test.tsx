@@ -104,6 +104,36 @@ describe('Profil', () => {
   })
 })
 
+describe('Profil : séries arrêtées', () => {
+  it('filtre les séries arrêtées et les distingue des séries en cours', async () => {
+    await seedLibrary()
+    await seedShow(
+      makeShow({ id: 3, name: 'Lost' }),
+      [
+        makeEpisode({ id: 31, showId: 3, number: 1, airstamp: daysFromNow(-900) }),
+        makeEpisode({ id: 32, showId: 3, number: 2, airstamp: daysFromNow(-893) }),
+      ],
+      { watched: [31], stopped: true },
+    )
+    const user = renderProfile()
+
+    const list = await screen.findByRole('list', { name: 'Séries' })
+    expect(
+      within(within(list).getByRole('link', { name: 'Lost' })).getByText('Arrêtée'),
+    ).toBeInTheDocument()
+
+    const names = () =>
+      within(screen.getByRole('list', { name: 'Séries' }))
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('aria-label'))
+
+    await user.click(screen.getByRole('button', { name: 'En cours' }))
+    expect(names()).toEqual(['The Bear'])
+    await user.click(screen.getByRole('button', { name: 'Arrêtées' }))
+    expect(names()).toEqual(['Lost'])
+  })
+})
+
 describe('Profil : tri', () => {
   it('trie « Mes séries » par nom, date de sortie ou note', async () => {
     await seedLibrary()
@@ -122,10 +152,18 @@ describe('Profil : tri', () => {
     await screen.findByRole('list', { name: 'Séries' })
     expect(order()).toEqual(['Arcane', 'Dark', 'The Bear'])
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Trier par' }), 'Date de sortie')
+    await user.click(
+      within(screen.getByRole('group', { name: 'Trier par' })).getByRole('button', {
+        name: 'Date de sortie',
+      }),
+    )
     expect(order()).toEqual(['Arcane', 'The Bear', 'Dark'])
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Trier par' }), 'Note')
+    await user.click(
+      within(screen.getByRole('group', { name: 'Trier par' })).getByRole('button', {
+        name: 'Note',
+      }),
+    )
     expect(order()).toEqual(['Dark', 'Arcane', 'The Bear'])
 
     // Le tri s'applique aussi dans un filtre.

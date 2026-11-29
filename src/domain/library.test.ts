@@ -64,6 +64,20 @@ describe('groupLibrary', () => {
       upcoming: [],
       upToDate: [],
       completed: [],
+      stopped: [],
     })
+  })
+})
+
+describe('groupLibrary : séries arrêtées', () => {
+  it('une série arrêtée quitte toutes les sections pour « Arrêtées », quel que soit son état', () => {
+    const stoppedFresh = { ...fresh, stopped: true }
+    const stoppedDone = { ...done, stopped: true }
+    const sections = groupLibrary([stoppedFresh, behind, stoppedDone, waiting], NOW)
+
+    expect(names(sections.toWatch)).toEqual(['Behind'])
+    expect(names(sections.upcoming)).toEqual(['Waiting'])
+    expect(names(sections.completed)).toEqual([])
+    expect(names(sections.stopped)).toEqual(['Done', 'Fresh'])
   })
 })

@@ -100,6 +100,25 @@ describe('Bibliothèque', () => {
     expect(vi.mocked(tvmaze.getShowWithEpisodes)).not.toHaveBeenCalled()
   })
 
+  it('sort les séries arrêtées de « À regarder » et les range dans « Arrêtées »', async () => {
+    await seedShow(
+      makeShow({ id: 5, name: 'Lost' }),
+      [
+        makeEpisode({ id: 61, showId: 5, number: 1, airstamp: daysFromNow(-900) }),
+        makeEpisode({ id: 62, showId: 5, number: 2, airstamp: daysFromNow(-893) }),
+        makeEpisode({ id: 63, showId: 5, number: 3, airstamp: daysFromNow(-886) }),
+      ],
+      { watched: [61], stopped: true },
+    )
+
+    renderLibrary()
+
+    expect(await screen.findByText('Arrêtées (1)')).toBeInTheDocument()
+    const lost = screen.getByRole('link', { name: /Lost/ })
+    expect(lost).toHaveTextContent('1 / 3 épisodes vus')
+    expect(screen.getByRole('region', { name: 'À regarder' })).not.toHaveTextContent('Lost')
+  })
+
   it('ouvre la page série au clic sur une carte', async () => {
     await seedShow(makeShow({ id: 1, name: 'The Bear' }), [
       makeEpisode({ id: 11, showId: 1, airstamp: daysFromNow(-30) }),

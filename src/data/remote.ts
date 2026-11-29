@@ -10,6 +10,8 @@ export interface RemoteShow {
   addedAt: string
   rating: number | null
   favorite: boolean
+  /** Date d'arrêt de la série, ou null si elle est suivie. */
+  stoppedAt: string | null
 }
 
 export interface RemoteWatched {
@@ -37,7 +39,10 @@ export interface RemoteLibrary {
   removeShow(showId: number): Promise<void>
   /** Marque (ou démarque) plusieurs épisodes en une fois. */
   setWatchedMany(entries: RemoteWatched[], watched: boolean): Promise<void>
-  updateShow(showId: number, patch: Partial<Pick<RemoteShow, 'rating' | 'favorite'>>): Promise<void>
+  updateShow(
+    showId: number,
+    patch: Partial<Pick<RemoteShow, 'rating' | 'favorite' | 'stoppedAt'>>,
+  ): Promise<void>
   /** Fusionne des données locales dans le compte, sans écraser l'existant. */
   importAll(shows: RemoteShow[], watched: RemoteWatched[]): Promise<void>
 }
@@ -104,6 +109,7 @@ const toShowRow = (show: RemoteShow) => ({
   added_at: show.addedAt,
   rating: show.rating,
   favorite: show.favorite,
+  stopped_at: show.stoppedAt,
 })
 
 const toWatchedRow = (entry: RemoteWatched) => ({
@@ -119,7 +125,7 @@ export function createSupabaseRemote(supabase: () => SupabaseClient): RemoteLibr
         fetchAllPages((from, to) =>
           supabase()
             .from('user_shows')
-            .select('show_id, added_at, rating, favorite')
+            .select('show_id, added_at, rating, favorite, stopped_at')
             .order('show_id')
             .range(from, to),
         ),
@@ -137,6 +143,7 @@ export function createSupabaseRemote(supabase: () => SupabaseClient): RemoteLibr
           addedAt: row.added_at,
           rating: row.rating,
           favorite: row.favorite,
+          stoppedAt: row.stopped_at,
         })),
         watched: watched.map((row) => ({
           episodeId: row.episode_id,
@@ -189,7 +196,13 @@ export function createSupabaseRemote(supabase: () => SupabaseClient): RemoteLibr
     },
 
     async updateShow(showId, patch) {
-      await run(supabase().from('user_shows').update(patch).eq('show_id', showId))
+      // Noms de colonnes de la base (snake_case) ; seuls les champs fournis sont modifiés.
+      const columns = {
+        ...(patch.rating !== undefined && { rating: patch.rating }),
+        ...(patch.favorite !== undefined && { favorite: patch.favorite }),
+        ...(patch.stoppedAt !== undefined && { stopped_at: patch.stoppedAt }),
+      }
+      await run(supabase().from('user_shows').update(columns).eq('show_id', showId))
     },
 
     async importAll(shows, watched) {

@@ -164,6 +164,7 @@ describe('Connexion', () => {
       addedAt: new Date().toISOString(),
       rating: null,
       favorite: false,
+      stoppedAt: null,
     })
     await db.shows.put({ ...makeShow({ id: 1 }), syncedAt: new Date().toISOString() })
     const user = userEvent.setup()

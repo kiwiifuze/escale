@@ -71,6 +71,11 @@ describe('computeStats', () => {
     expect(computeStats([unknown], NOW)).toMatchObject({ watchedEpisodes: 1, watchTimeMinutes: 0 })
   })
 
+  it('une série arrêtée n’est pas comptée comme terminée, mais ses épisodes vus comptent', () => {
+    const stopped = { ...dark, stopped: true }
+    expect(computeStats([stopped], NOW)).toMatchObject({ completedCount: 0, watchedEpisodes: 2 })
+  })
+
   it('profil vide : aucune note moyenne', () => {
     expect(computeStats([], NOW)).toMatchObject({ followedCount: 0, averageRating: null })
   })
@@ -161,5 +166,21 @@ describe('formatDuration', () => {
     [4560, '3 j 4 h'],
   ])('%i min → %s', (minutes, expected) => {
     expect(formatDuration(minutes)).toBe(expected)
+  })
+})
+
+describe('profileRows : séries arrêtées', () => {
+  it('ont leur filtre et sortent de « En cours » et « Terminées »', () => {
+    const stoppedBear = { ...bear, stopped: true }
+    const stoppedDark = { ...dark, stopped: true }
+    const items = [stoppedDark, stoppedBear, arcane]
+    const names = (filter: Parameters<typeof profileRows>[1]) =>
+      profileRows(items, filter, NOW).map((row) => row.item.show.name)
+
+    expect(names('stopped')).toEqual(['Dark', 'The Bear'])
+    expect(names('in-progress')).toEqual(['Arcane'])
+    expect(names('completed')).toEqual([])
+    expect(names('all')).toEqual(['Arcane', 'Dark', 'The Bear'])
+    expect(names('favorites')).toEqual(['Dark'])
   })
 })

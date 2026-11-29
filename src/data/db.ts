@@ -19,6 +19,8 @@ export interface LibraryEntry {
   /** Note de 0,5 à 5 (par demi-étoile), ou null. */
   rating: number | null
   favorite: boolean
+  /** Date d'arrêt de la série (elle ne plaisait plus), ou null si elle est suivie. */
+  stoppedAt: string | null
 }
 
 export interface WatchedEntry {
@@ -59,6 +61,15 @@ export class EscaleDatabase extends Dexie {
             entry.favorite ??= false
           }),
       )
+    // Séries arrêtées.
+    this.version(3).upgrade((tx) =>
+      tx
+        .table('library')
+        .toCollection()
+        .modify((entry: Partial<LibraryEntry>) => {
+          entry.stoppedAt ??= null
+        }),
+    )
   }
 }
 

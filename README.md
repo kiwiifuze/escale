@@ -42,9 +42,10 @@ Quand on suit plusieurs séries en parallèle, on oublie vite à quel épisode o
 
 - **Recherche** de séries et d'anime, avec un ajout en un geste.
 - **« Où en es-tu ? »** : à l'ajout d'une série déjà commencée, tu indiques ton épisode et tout ce qui précède est marqué comme vu.
-- **Bibliothèque** : _À regarder_ (avec « Nouvel épisode » et barre de progression), _À venir_, _À jour_, _Terminées_.
+- **Bibliothèque** : _À regarder_ (avec « Nouvel épisode » et barre de progression), _À venir_, _À jour_, _Terminées_, _Arrêtées_.
 - **Page série** : saisons, épisodes, marquer vu ou non vu, prochain épisode et prochaine sortie.
 - **Mon avis** : une note de 0,5 à 5 étoiles (par demi-étoile) et un coup de cœur par série.
+- **Séries arrêtées** : une série qui ne te plaît plus peut être arrêtée (et reprise) ; elle garde sa progression et ton avis, mais sort de _À regarder_, _À venir_ et du calendrier.
 - **Marquage rapide** : marquer un épisode comme vu propose de marquer aussi les précédents ; le démarquer propose de démarquer les suivants.
 - **Calendrier** des 60 prochains jours, regroupé par jour (« Aujourd'hui », « Demain », « Dimanche »…), à l'heure de ton fuseau.
 - **Profil** : statistiques (séries, épisodes vus, temps de visionnage, coups de cœur, note moyenne) et toutes tes séries, filtrables et triables (nom, date de sortie, note).

@@ -53,3 +53,12 @@ describe('buildCalendar', () => {
     expect(buildCalendar([], NOW, paris)).toEqual([])
   })
 })
+
+describe('buildCalendar : séries arrêtées', () => {
+  it('n’affiche pas les sorties des séries arrêtées', () => {
+    const days = buildCalendar([{ ...witcher, stopped: true }, bear], NOW, paris)
+    const names = days.flatMap((day) => day.events.map((event) => event.show.name))
+    expect(names).not.toContain('The Witcher')
+    expect(names).toContain('The Bear')
+  })
+})

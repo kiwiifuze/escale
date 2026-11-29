@@ -26,12 +26,14 @@ import { Poster } from '../../ui/Poster'
 import { ProgressBar } from '../../ui/ProgressBar'
 import { RatingBadge } from '../../ui/RatingControl'
 import { Section } from '../../ui/Section'
+import { SegmentedControl } from '../../ui/SegmentedControl'
 import { useNow } from '../../ui/useNow'
 
 const filters: Array<{ value: ProfileFilter; label: string; empty: string }> = [
   { value: 'all', label: 'Toutes', empty: 'Aucune série suivie pour l’instant.' },
   { value: 'in-progress', label: 'En cours', empty: 'Aucune série en cours.' },
   { value: 'completed', label: 'Terminées', empty: 'Aucune série terminée pour l’instant.' },
+  { value: 'stopped', label: 'Arrêtées', empty: 'Aucune série arrêtée.' },
   { value: 'favorites', label: 'Coups de cœur', empty: 'Aucun coup de cœur pour l’instant.' },
 ]
 
@@ -78,20 +80,9 @@ export function ProfilePage() {
                 </button>
               ))}
             </div>
-            <label className="mb-4 flex items-center gap-2 text-small text-ink-muted">
-              Trier par
-              <select
-                value={sort}
-                onChange={(event) => setSort(event.target.value as ProfileSort)}
-                className="h-9 rounded-input border border-border bg-surface-raised px-2 text-small text-ink"
-              >
-                {sorts.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="mb-4">
+              <SegmentedControl label="Trier par" value={sort} options={sorts} onChange={setSort} />
+            </div>
             <ShowList
               rows={profileRows(items, filter, now, sort)}
               emptyMessage={filters.find(({ value }) => value === filter)!.empty}
@@ -187,7 +178,9 @@ function ShowList({
                 <RatingBadge rating={item.rating} favorite={item.favorite} />
               </div>
               <p className="flex items-center gap-2 text-caption text-ink-muted">
-                {progress.status === 'completed' ? (
+                {item.stopped ? (
+                  <Badge tone="muted">Arrêtée</Badge>
+                ) : progress.status === 'completed' ? (
                   <Badge tone="progress">Terminée</Badge>
                 ) : progress.nextToWatch ? (
                   <span className="truncate">{episodeLabel(progress.nextToWatch)}</span>

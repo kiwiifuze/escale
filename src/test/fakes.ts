@@ -102,7 +102,10 @@ function createFakeRemote() {
         else watched.delete(entry.episodeId)
       }
     },
-    async updateShow(showId: number, patch: Partial<Pick<RemoteShow, 'rating' | 'favorite'>>) {
+    async updateShow(
+      showId: number,
+      patch: Partial<Pick<RemoteShow, 'rating' | 'favorite' | 'stoppedAt'>>,
+    ) {
       guard()
       const show = shows.get(showId)
       if (show) shows.set(showId, { ...show, ...patch })
