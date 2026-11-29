@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(15);
+select plan(18);
 
 -- Deux utilisateurs de test.
 insert into auth.users (id, email)
@@ -28,6 +28,19 @@ select results_eq(
   $$ select user_id::text from public.user_shows limit 1 $$,
   $$ values ('00000000-0000-4000-a000-00000000000a') $$,
   'Les lignes appartiennent à Alice'
+);
+
+-- Réenregistrer un épisode déjà vu (upsert de l'application) : régression du 2026-11-29.
+select lives_ok(
+  $$ insert into public.watched_episodes (episode_id, show_id) values (11, 1), (13, 1)
+     on conflict (user_id, episode_id) do update
+       set show_id = excluded.show_id, watched_at = excluded.watched_at $$,
+  'Alice peut réenregistrer un épisode déjà vu (upsert)'
+);
+select results_eq(
+  $$ select count(*)::int from public.watched_episodes $$,
+  $$ values (3) $$,
+  'L''upsert ne crée pas de doublon'
 );
 
 -- Notes et coups de cœur
@@ -76,6 +89,10 @@ select is_empty(
 select is_empty(
   $$ delete from public.user_shows returning show_id $$,
   'Bob ne peut pas retirer les séries d''Alice'
+);
+select is_empty(
+  $$ update public.watched_episodes set watched_at = now() returning episode_id $$,
+  'Bob ne peut pas modifier les épisodes vus d''Alice'
 );
 
 -- Alice : retrait en cascade -------------------------------------------------------------------------

@@ -52,7 +52,13 @@ Aucun mot de passe ni clé secrète ne doit apparaître dans le code, un commit 
 3. Chaque push sur `main` redéploie le site ; chaque branche a son aperçu.
 4. Reporte l'adresse obtenue (ex. `https://escale.pages.dev`) dans les réglages Supabase (étape 1.3).
 
-Le dossier `public/` contient `_headers` (en-têtes de sécurité, cache) ; Cloudflare Pages renvoie
+> **Si Cloudflare crée un Worker** (adresse en `*.workers.dev`, nouveau parcours « Workers & Pages ») :
+> les variables `VITE_SUPABASE_*` doivent être des **variables de build**
+> (_ton Worker → Settings → Build → Variables and secrets_), pas des variables d'exécution.
+> Vite les intègre au code pendant le build : sans elles, la page reste vide et la console affiche
+> « Supabase n'est pas configuré ». Après les avoir ajoutées, relance un déploiement.
+
+Le dossier `public/` contient `_headers` (en-têtes de sécurité, cache) ; Cloudflare renvoie
 automatiquement `index.html` pour les adresses de l'application (`/series/…`, `/profil`).
 
 ## 3. Première connexion

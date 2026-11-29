@@ -51,10 +51,34 @@ function toRemoteError(error: PostgrestLikeError): RemoteError {
   if (offline || /fetch|network/i.test(error.message)) {
     return new RemoteError('network', 'Connexion requise pour modifier ta bibliothèque.')
   }
-  if (error.code === '42501' || error.code === 'PGRST301') {
+  // Jeton de session absent, invalide ou expiré (codes PostgREST PGRST301 à PGRST303).
+  if (error.code !== undefined && /^PGRST30[123]$/.test(error.code)) {
     return new RemoteError('unauthorized', 'Ta session a expiré. Reconnecte-toi.')
   }
+  // 42501 : refus d'une règle de sécurité (RLS) de la base. Ce n'est pas un problème de session.
   return new RemoteError('server', 'Le serveur a refusé la modification. Réessaie plus tard.')
+}
+
+/** Taille d'une page de lecture : Supabase plafonne chaque réponse à 1 000 lignes (max_rows). */
+export const PAGE_SIZE = 1000
+
+/**
+ * Lit toutes les lignes d'une table, page par page : une seule requête serait tronquée
+ * à 1 000 lignes (ex. plus de 1 000 épisodes vus), ce qui rendait la copie locale incomplète.
+ * L'ordre stable (clé primaire) garantit qu'aucune ligne n'est sautée ni lue deux fois.
+ */
+async function fetchAllPages<T>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: PostgrestLikeError | null }>,
+): Promise<T[]> {
+  const rows: T[] = []
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const batch = (await run(page(from, from + PAGE_SIZE - 1))) ?? []
+    rows.push(...batch)
+    if (batch.length < PAGE_SIZE) return rows
+  }
 }
 
 /** Exécute une requête Supabase et convertit ses erreurs (y compris réseau). */
@@ -88,17 +112,29 @@ export function createSupabaseRemote(supabase: () => SupabaseClient): RemoteLibr
   return {
     async fetchAll() {
       const [shows, watched] = await Promise.all([
-        run(supabase().from('user_shows').select('show_id, added_at, rating, favorite')),
-        run(supabase().from('watched_episodes').select('episode_id, show_id, watched_at')),
+        fetchAllPages((from, to) =>
+          supabase()
+            .from('user_shows')
+            .select('show_id, added_at, rating, favorite')
+            .order('show_id')
+            .range(from, to),
+        ),
+        fetchAllPages((from, to) =>
+          supabase()
+            .from('watched_episodes')
+            .select('episode_id, show_id, watched_at')
+            .order('episode_id')
+            .range(from, to),
+        ),
       ])
       return {
-        shows: (shows ?? []).map((row) => ({
+        shows: shows.map((row) => ({
           showId: row.show_id,
           addedAt: row.added_at,
           rating: row.rating,
           favorite: row.favorite,
         })),
-        watched: (watched ?? []).map((row) => ({
+        watched: watched.map((row) => ({
           episodeId: row.episode_id,
           showId: row.show_id,
           watchedAt: row.watched_at,

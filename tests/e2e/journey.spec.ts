@@ -3,7 +3,7 @@
  * sur le Supabase local : ouvrir, se connecter, rechercher, ajouter, retrouver, indiquer son
  * épisode, revenir, voir le prochain épisode et sa sortie.
  */
-import { expect, signIn, test } from './fixtures.ts'
+import { expect, seedRows, signIn, test } from './fixtures.ts'
 import { mockTvmaze, shows } from './tvmaze-mock.ts'
 
 /** Heure attendue dans le fuseau des tests (Europe/Paris, heure d'été ou d'hiver). */
@@ -99,7 +99,7 @@ test('ajouter une série, suivre sa progression et la retrouver plus tard', asyn
   await expect(progress.getByText('Nouvel épisode')).toBeVisible()
 
   // 8. Consulter quand il sort (en principe demain), dans le calendrier.
-  const nextAirstamp = shows[0]!.episodes.find((episode) => episode.id === 5)!.airstamp
+  const nextAirstamp = shows[0]!.episodes.find((episode) => episode.id === 900005)!.airstamp
   await page.getByRole('link', { name: 'Calendrier' }).click()
   const day = page.getByRole('region', { name: parisDayLabel(nextAirstamp) })
   await expect(day.getByText('Le Comptoir')).toBeVisible()
@@ -222,4 +222,42 @@ test('connexion refusée avec un mauvais mot de passe, puis déconnexion', async
   // La session ne survit pas à un rechargement.
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
+})
+
+test('plus de 1 000 épisodes vus : toute la progression revient à la connexion', async ({
+  page,
+  account,
+}) => {
+  // Régression du 2026-11-29 : Supabase renvoie au plus 1 000 lignes par lecture. Sans lecture
+  // paginée, les épisodes au-delà manquaient sur l'appareil (et les réenregistrer échouait).
+  // 1 200 épisodes fictifs aux identifiants bas, puis les 3 premiers vrais épisodes du Comptoir
+  // (identifiants 900001 à 900003), qui arrivent donc après la première page de lecture.
+  await seedRows('user_shows', [{ user_id: account.id, show_id: 1001 }])
+  const filler = Array.from({ length: 1200 }, (_, index) => index + 1)
+  await seedRows(
+    'watched_episodes',
+    [...filler, 900001, 900002, 900003].map((episodeId) => ({
+      user_id: account.id,
+      episode_id: episodeId,
+      show_id: 1001,
+    })),
+  )
+
+  await signIn(page, account)
+
+  // Saison 1 entièrement vue : le prochain épisode est S02E01, pas S01E01.
+  const card = page
+    .getByRole('region', { name: 'À regarder' })
+    .getByRole('link', { name: 'Le Comptoir' })
+  await expect(card.getByText('Saison 2 · Épisode 1 · 40 min')).toBeVisible()
+
+  // Réenregistrer un épisode déjà vu en base fonctionne (plus de faux « session expirée »).
+  await card.click()
+  await page.getByRole('button', { name: 'Saison 2' }).click()
+  await page.getByRole('button', { name: 'S02E01 vu' }).click()
+  await expect(page.getByRole('button', { name: 'S02E01 vu' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByText(/session a expiré/)).toHaveCount(0)
 })

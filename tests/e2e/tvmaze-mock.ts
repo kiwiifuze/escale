@@ -31,6 +31,8 @@ interface FakeShow {
   episodes: FakeEpisode[]
 }
 
+// Identifiants d'épisodes élevés : le test « plus de 1 000 épisodes vus » insère des épisodes
+// fictifs aux identifiants plus bas, pour que les vrais arrivent après la première page de lecture.
 export const shows: FakeShow[] = [
   {
     id: 1001,
@@ -40,18 +42,39 @@ export const shows: FakeShow[] = [
     network: 'Chaîne Test',
     status: 'Running',
     episodes: [
-      { id: 1, season: 1, number: 1, name: 'Ouverture', runtime: 30, airstamp: daysFromNow(-60) },
       {
-        id: 2,
+        id: 900001,
+        season: 1,
+        number: 1,
+        name: 'Ouverture',
+        runtime: 30,
+        airstamp: daysFromNow(-60),
+      },
+      {
+        id: 900002,
         season: 1,
         number: 2,
         name: 'Le coup de feu',
         runtime: 32,
         airstamp: daysFromNow(-53),
       },
-      { id: 3, season: 1, number: 3, name: 'Fermeture', runtime: 35, airstamp: daysFromNow(-46) },
-      { id: 4, season: 2, number: 1, name: 'Réouverture', runtime: 40, airstamp: daysFromNow(-2) },
-      { id: 5, season: 2, number: 2, name: 'La carte', runtime: 38, airstamp: daysFromNow(1) },
+      {
+        id: 900003,
+        season: 1,
+        number: 3,
+        name: 'Fermeture',
+        runtime: 35,
+        airstamp: daysFromNow(-46),
+      },
+      {
+        id: 900004,
+        season: 2,
+        number: 1,
+        name: 'Réouverture',
+        runtime: 40,
+        airstamp: daysFromNow(-2),
+      },
+      { id: 900005, season: 2, number: 2, name: 'La carte', runtime: 38, airstamp: daysFromNow(1) },
     ],
   },
   {
@@ -62,9 +85,23 @@ export const shows: FakeShow[] = [
     network: 'Studio Test',
     status: 'Running',
     episodes: [
-      { id: 11, season: 1, number: 1, name: 'Le départ', runtime: 24, airstamp: daysFromNow(-14) },
-      { id: 12, season: 1, number: 2, name: 'La forêt', runtime: 24, airstamp: daysFromNow(-7) },
-      { id: 13, season: 1, number: 3, name: 'Le col', runtime: 24, airstamp: daysFromNow(4) },
+      {
+        id: 900011,
+        season: 1,
+        number: 1,
+        name: 'Le départ',
+        runtime: 24,
+        airstamp: daysFromNow(-14),
+      },
+      {
+        id: 900012,
+        season: 1,
+        number: 2,
+        name: 'La forêt',
+        runtime: 24,
+        airstamp: daysFromNow(-7),
+      },
+      { id: 900013, season: 1, number: 3, name: 'Le col', runtime: 24, airstamp: daysFromNow(4) },
     ],
   },
 ]

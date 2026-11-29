@@ -27,6 +27,25 @@ async function admin(path: string, init: RequestInit = {}) {
   return response.status === 204 ? null : response.json()
 }
 
+/**
+ * Insère des lignes directement en base (clé d'administration locale, sans passer par RLS) :
+ * prépare un compte avec beaucoup de données sans les saisir une à une dans l'interface.
+ */
+export async function seedRows(table: string, rows: Record<string, unknown>[]) {
+  const { url, serviceRoleKey } = localSupabase()
+  const response = await fetch(`${url}/rest/v1/${table}`, {
+    method: 'POST',
+    headers: {
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify(rows),
+  })
+  if (!response.ok) throw new Error(`Insertion dans ${table} : HTTP ${response.status}`)
+}
+
 export const test = base.extend<{ account: Account }>({
   // Playwright exige un motif d'objet (même vide) pour détecter les dépendances d'une fixture.
   // eslint-disable-next-line no-empty-pattern
