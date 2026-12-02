@@ -104,6 +104,40 @@ export const shows: FakeShow[] = [
       { id: 900013, season: 1, number: 3, name: 'Le col', runtime: 24, airstamp: daysFromNow(4) },
     ],
   },
+  // Série terminée : tous les épisodes sont sortis.
+  {
+    id: 1003,
+    name: 'Les Phares',
+    genres: ['Drama'],
+    premiered: '2021-03-04',
+    network: 'Chaîne Test',
+    status: 'Ended',
+    episodes: [1, 2, 3].map((number) => ({
+      id: 900020 + number,
+      season: 1,
+      number,
+      name: `Phare n° ${number}`,
+      runtime: 52,
+      airstamp: daysFromNow(-1500 + number * 7),
+    })),
+  },
+  // Série ancienne, souvent arrêtée en cours de route dans les captures.
+  {
+    id: 1004,
+    name: 'Brume',
+    genres: ['Mystery'],
+    premiered: '2019-09-12',
+    network: 'Chaîne Test',
+    status: 'Ended',
+    episodes: [1, 2, 3, 4].map((number) => ({
+      id: 900030 + number,
+      season: 1,
+      number,
+      name: `Chapitre ${number}`,
+      runtime: 45,
+      airstamp: daysFromNow(-2200 + number * 7),
+    })),
+  },
 ]
 
 function toTvmazeShow(show: FakeShow) {

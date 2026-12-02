@@ -36,6 +36,8 @@ Quand on suit plusieurs séries en parallèle, on oublie vite à quel épisode o
 
 ![Page série sur bureau](docs/assets/screenshot-desktop-show.png)
 
+![Profil sur bureau : filtres, tri et séries arrêtées](docs/assets/screenshot-desktop-profile.png)
+
 <sub>Captures générées avec des données fictives (`pnpm screenshots`).</sub>
 
 ## Fonctionnalités
