@@ -166,7 +166,6 @@ function ShowList({
         <li key={item.show.id}>
           <Link
             to={showPath(item.show.id)}
-            aria-label={item.show.name}
             className="flex items-center gap-3 rounded-card bg-surface p-3 shadow-soft"
           >
             <Poster src={item.show.posterUrl} size="thumb" />

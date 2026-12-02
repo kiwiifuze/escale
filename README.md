@@ -85,7 +85,7 @@ pnpm dev                      # http://localhost:5173
 | `pnpm dev`                                     | Serveur de développement                                     |
 | `pnpm build` / `pnpm preview`                  | Build du site (avec service worker) et prévisualisation      |
 | `pnpm test`                                    | Tests unitaires et de composants (Vitest)                    |
-| `pnpm e2e`                                     | Tests de bout en bout sur Supabase local (mobile et bureau)  |
+| `pnpm e2e`                                     | Tests de bout en bout et d'accessibilité (WCAG 2.1 AA, axe)  |
 | `pnpm db:start` / `db:reset` / `db:test`       | Supabase local, réinitialisation, tests pgTAP de la base     |
 | `pnpm android:apk`                             | APK Android (Supabase en ligne, voir `.env.android.example`) |
 | `pnpm android:apk:local`                       | APK pour l'émulateur, branché sur le Supabase local          |

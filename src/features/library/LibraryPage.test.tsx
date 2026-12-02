@@ -79,13 +79,13 @@ describe('Bibliothèque', () => {
     renderLibrary()
 
     const toWatch = await screen.findByRole('region', { name: 'À regarder' })
-    const bear = within(toWatch).getByRole('link', { name: 'The Bear' })
+    const bear = within(toWatch).getByRole('link', { name: /^The Bear/ })
     expect(within(bear).getByText('Saison 4 · Épisode 5 · 51 min')).toBeInTheDocument()
     expect(within(bear).getByText('Nouvel épisode')).toBeInTheDocument()
     expect(within(bear).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
 
     const upcoming = screen.getByRole('region', { name: 'À venir' })
-    const lastOfUs = within(upcoming).getByRole('link', { name: 'The Last Of Us' })
+    const lastOfUs = within(upcoming).getByRole('link', { name: /^The Last Of Us/ })
     expect(within(lastOfUs).getByText(/Saison 3 · Épisode 1/)).toBeInTheDocument()
     expect(lastOfUs.querySelector('time')).toHaveAttribute('dateTime')
 
@@ -125,7 +125,7 @@ describe('Bibliothèque', () => {
     ])
     const user = renderLibrary()
 
-    await user.click(await screen.findByRole('link', { name: 'The Bear' }))
+    await user.click(await screen.findByRole('link', { name: /^The Bear/ }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'The Bear' })).toBeInTheDocument()
   })

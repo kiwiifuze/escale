@@ -12,6 +12,9 @@ vi.mock('../../data/tvmaze/client', async (importOriginal) => {
   return { ...actual, tvmaze: { searchShows: vi.fn(), getShowWithEpisodes: vi.fn() } }
 })
 
+/** Titre de la série affichée dans une ligne de la liste. */
+const showName = (link: HTMLElement) => link.querySelector('.font-semibold')?.textContent
+
 function renderProfile() {
   const user = userEvent.setup()
   render(
@@ -64,18 +67,18 @@ describe('Profil', () => {
     const user = renderProfile()
 
     const list = await screen.findByRole('list', { name: 'Séries' })
-    const bear = within(list).getByRole('link', { name: 'The Bear' })
+    const bear = within(list).getByRole('link', { name: /^The Bear/ })
     expect(within(bear).getByText('Saison 1 · Épisode 2 · 30 min')).toBeInTheDocument()
     expect(within(bear).getByText('1 / 2')).toBeInTheDocument()
     expect(within(bear).getByRole('img', { name: 'noté 3 sur 5' })).toBeInTheDocument()
-    const dark = within(list).getByRole('link', { name: 'Dark' })
+    const dark = within(list).getByRole('link', { name: /^Dark/ })
     expect(within(dark).getByText('Terminée')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'En cours' }))
     expect(
       within(screen.getByRole('list', { name: 'Séries' }))
         .getAllByRole('link')
-        .map((l) => l.getAttribute('aria-label')),
+        .map(showName),
     ).toEqual(['The Bear'])
 
     await user.click(screen.getByRole('button', { name: 'Coups de cœur' }))
@@ -86,7 +89,7 @@ describe('Profil', () => {
     expect(
       within(screen.getByRole('list', { name: 'Séries' }))
         .getAllByRole('link')
-        .map((l) => l.getAttribute('aria-label')),
+        .map(showName),
     ).toEqual(['Dark'])
   })
 
@@ -119,13 +122,13 @@ describe('Profil : séries arrêtées', () => {
 
     const list = await screen.findByRole('list', { name: 'Séries' })
     expect(
-      within(within(list).getByRole('link', { name: 'Lost' })).getByText('Arrêtée'),
+      within(within(list).getByRole('link', { name: /^Lost/ })).getByText('Arrêtée'),
     ).toBeInTheDocument()
 
     const names = () =>
       within(screen.getByRole('list', { name: 'Séries' }))
         .getAllByRole('link')
-        .map((l) => l.getAttribute('aria-label'))
+        .map(showName)
 
     await user.click(screen.getByRole('button', { name: 'En cours' }))
     expect(names()).toEqual(['The Bear'])
@@ -147,7 +150,7 @@ describe('Profil : tri', () => {
     const order = () =>
       within(screen.getByRole('list', { name: 'Séries' }))
         .getAllByRole('link')
-        .map((link) => link.getAttribute('aria-label'))
+        .map(showName)
 
     await screen.findByRole('list', { name: 'Séries' })
     expect(order()).toEqual(['Arcane', 'Dark', 'The Bear'])

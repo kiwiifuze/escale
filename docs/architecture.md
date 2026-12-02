@@ -100,6 +100,12 @@ Règles :
 - Envoi d'e-mails limité (mot de passe oublié) : suffisant pour un seul compte.
 - Les inscriptions sont désactivées ; le compte est créé depuis le tableau de bord.
 
+### Accessibilité
+
+- Objectif **WCAG 2.1 AA** sur tous les écrans, mobile et bureau, vérifié par axe-core dans `tests/e2e/accessibility.spec.ts` (la CI échoue en cas de régression).
+- Contraste : pour atteindre 4,5:1 sur le vert et sur le gris de fond, le rose texte/interface est `#8e4b5e` (DA : `#a5576d`) et le gris atténué `#585e58` (DA : `#626862`). Le logo garde le rose d'origine.
+- Une carte cliquable n'a pas d'`aria-label` réduit au titre : son nom accessible est tout son texte visible.
+
 ### Interfaces mobile et bureau
 
 - **Mobile** (téléphone, app Android) : en-tête, navigation fixe en bas, une colonne.

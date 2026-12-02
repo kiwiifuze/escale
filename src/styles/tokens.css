@@ -5,14 +5,16 @@
  */
 @theme {
   /* Palette principale */
-  --color-brand: #a5576d; /* rose : identité, éléments actifs et importants */
+  /* Rose et gris atténué un peu plus foncés que la DA (#a5576d, #626862) pour un contraste
+     WCAG AA (4,5:1) sur le vert et le gris de fond. */
+  --color-brand: #8e4b5e; /* rose : identité, éléments actifs et importants */
   --color-progress: #d2f893; /* vert : progression, action positive */
   --color-info: #9ee1d8; /* mint : information secondaire, futur */
   --color-background: #d9ded8; /* gris : structure, environnement */
 
   /* Neutres UI */
   --color-ink: #202320;
-  --color-ink-muted: #626862;
+  --color-ink-muted: #585e58;
   --color-ink-disabled: #b9beb9;
   --color-surface: #f4f5f2;
   --color-surface-raised: #ffffff;

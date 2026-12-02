@@ -19,7 +19,6 @@ export function SeriesCard({ view: { item, progress } }: { view: View }) {
   return (
     <Link
       to={showPath(item.show.id)}
-      aria-label={item.show.name}
       className="flex gap-3 rounded-card bg-surface p-3 shadow-soft"
     >
       <Poster src={item.show.posterUrl} size="library" />
@@ -49,7 +48,6 @@ export function UpcomingCard({ view: { item, progress }, now }: { view: View; no
   return (
     <Link
       to={showPath(item.show.id)}
-      aria-label={item.show.name}
       className="flex gap-3 rounded-card bg-surface p-3 shadow-soft"
     >
       <Poster src={item.show.posterUrl} size="search" />
